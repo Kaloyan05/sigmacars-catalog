@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sigmacars — Каталог с цени</title>
+<style>
+  :root{
+    --red:#d11f2a; --red-d:#b01722; --dark:#15171c; --ink:#1f2329;
+    --grey:#6b7280; --line:#e6e8ec; --bg:#eef0f3; --card:#ffffff;
+    --green:#0f9d58; --amber:#d98800;
+    --shadow:0 1px 3px rgba(20,22,28,.05),0 6px 22px rgba(20,22,28,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;line-height:1.45}
+  a{color:var(--red);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---- Header ---- */
+  header{background:linear-gradient(180deg,#1e222a,#15171c);color:#fff;
+    padding:15px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    border-bottom:2px solid var(--red)}
+  .logo{font-weight:800;font-size:21px;letter-spacing:.6px}
+  .logo span{color:var(--red)}
+  .tagline{font-size:13px;color:#9aa0aa;flex:1;min-width:120px}
+  .admin-btn{background:#2b2f38;color:#fff;border:1px solid #3a3f4a;
+    padding:8px 13px;border-radius:9px;font-size:13px;cursor:pointer;transition:.15s}
+  .admin-btn:hover{background:#3a3f4a}
+  .admin-btn.on{background:var(--red);border-color:var(--red)}
+
+  .wrap{max-width:1140px;margin:0 auto;padding:18px 16px 0}
+
+  /* ---- Обобщен панел ---- */
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:11px 15px;box-shadow:var(--shadow);flex:1;min-width:124px}
+  .stat .n{font-size:20px;font-weight:800;color:var(--ink);line-height:1.15}
+  .stat .l{font-size:10.5px;color:var(--grey);text-transform:uppercase;
+    letter-spacing:.5px;margin-top:2px}
+
+  /* ---- Search / filters ---- */
+  .search-box{position:relative;margin-bottom:10px}
+  .search-box input{width:100%;padding:14px 16px 14px 46px;font-size:16px;
+    border:1px solid var(--line);border-radius:13px;background:#fff;outline:none;
+    box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
+  .search-box input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(209,31,42,.13)}
+  .search-box::before{content:"🔍";position:absolute;left:16px;top:13px;font-size:17px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filters select,.filters input.price-f{padding:9px 12px;border:1px solid var(--line);
+    border-radius:9px;background:#fff;font-size:13.5px;color:var(--ink);
+    font-family:inherit;transition:border-color .15s}
+  .filters select{cursor:pointer}
+  .filters select:hover,.filters input.price-f:hover{border-color:#c7cad1}
+  .filters select:focus,.filters input.price-f:focus{outline:none;border-color:var(--red)}
+  .filters input.price-f{width:120px}
+  #sortSel{font-weight:600}
+  .clear-btn{padding:9px 13px;border:1px solid var(--line);border-radius:9px;
+    background:#fff;cursor:pointer;font-size:13px;color:var(--grey);transition:.15s}
+  .clear-btn:hover{border-color:var(--red);color:var(--red)}
+  .count{font-size:13px;color:var(--grey);margin:14px 2px 9px}
+  .count b{color:var(--ink);font-weight:700}
+
+  /* ---- Таблица ---- */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;
+    background:#fff;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;font-size:14px;min-width:680px}
+  thead th{background:var(--dark);color:#fff;text-align:left;padding:11px 12px;
+    font-weight:600;font-size:12.5px;letter-spacing:.3px;white-space:nowrap;
+    cursor:pointer;user-select:none;position:sticky;top:0;z-index:2;transition:background .12s}
+  thead th:hover{background:#2b2f38}
+  thead th .arrow{font-size:10px;opacity:.4;margin-left:4px}
+  thead th.sorted{background:var(--red)}
+  thead th.sorted:hover{background:var(--red-d)}
+  thead th.sorted .arrow{opacity:1}
+  thead th.actions-col,tbody td.actions-col{display:none}
+  body.admin thead th.actions-col,body.admin tbody td.actions-col{display:table-cell}
+  tbody td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+  tbody tr{transition:background .12s}
+  tbody tr:nth-child(even){background:#fafbfc}
+  tbody tr:hover{background:#fef5f0}
+  td.c-brand{font-weight:700;white-space:nowrap}
+  .brand-dot{display:inline-block;width:9px;height:9px;border-radius:50%;
+    margin-right:7px;background:var(--grey)}
+  td.c-model{font-weight:600;min-width:160px}
+  .c-year{font-size:11px;color:var(--grey);font-weight:400;margin-left:5px}
+  td.c-price{white-space:nowrap;font-weight:800;font-size:15.5px;color:var(--red)}
+  .price-sub{font-size:12px;color:var(--grey);font-weight:500}
+  td.c-drive{color:#374151;font-size:13px}
+  .note{font-size:11px;color:var(--grey);font-style:italic;margin-top:3px}
+  .fp{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;
+    border-radius:20px;margin:1px 4px 1px 0;white-space:nowrap}
+  .f-petrol{background:#fbf0e1;color:#9a6212}
+  .f-dsl{background:#eceef1;color:#4b5563}
+  .f-hyb{background:#e6f3eb;color:#1f7a44}
+  .f-mhev{background:#eef5e6;color:#5a7d2a}
+  .f-phev{background:#e1f1f1;color:#0e7370}
+  .f-ev{background:#e8effc;color:#1f5fd0}
+  .f-lpg{background:#efeaf7;color:#6b3fa0}
+  .f-other{background:#eef0f3;color:#4b5563}
+  .status{font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grey);flex:none}
+  .status.confirmed{color:var(--green)} .status.confirmed::before{background:var(--green)}
+  .status.indicative{color:var(--amber)} .status.indicative::before{background:var(--amber)}
+  .status.pending{color:var(--grey)} .status.pending::before{background:var(--grey)}
+  a.pdf{font-size:13px;font-weight:600;border:1px solid #f1c4c7;color:var(--red);
+    padding:6px 11px;border-radius:9px;background:#fff;white-space:nowrap;
+    display:inline-block;transition:.13s}
+  a.pdf:hover{background:var(--red);color:#fff;border-color:var(--red);text-decoration:none}
+  a.site{font-size:12px;color:var(--grey);display:inline-block;margin-top:5px}
+  .mini{font-size:12px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);
+    background:#fff;cursor:pointer;white-space:nowrap;transition:.13s}
+  .mini:hover{border-color:#c7cad1}
+  .mini.del{color:var(--red);border-color:#f1c4c7}
+  .mini.del:hover{background:var(--red);color:#fff}
+  .empty{text-align:center;padding:54px 16px;color:var(--grey)}
+
+  /* ---- Admin bar ---- */
+  .admin-bar{display:none;background:#fff;border:1px solid var(--line);border-radius:13px;
+    padding:13px;margin-bottom:12px;gap:8px;flex-wrap:wrap;align-items:center;box-shadow:var(--shadow)}
+  body.admin .admin-bar{display:flex}
+  .admin-bar .info{flex:1;font-size:13px;color:var(--grey);min-width:160px}
+  .btn{padding:9px 14px;border-radius:9px;border:none;cursor:pointer;font-size:14px;
+    font-weight:600;transition:.13s}
+  .btn.primary{background:var(--red);color:#fff}
+  .btn.primary:hover{background:var(--red-d)}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn.ghost:hover{border-color:#c7cad1}
+
+  /* ---- Modal form ---- */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+    z-index:50;padding:20px;overflow:auto}
+  .overlay.show{display:flex;align-items:flex-start;justify-content:center}
+  .modal{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:22px;margin:auto}
+  .modal h2{font-size:18px;margin-bottom:14px}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+  .field input,.field select,.field textarea{width:100%;padding:9px 11px;font-size:14px;
+    border:1px solid var(--line);border-radius:8px;font-family:inherit}
+  .field textarea{resize:vertical;min-height:48px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .hint{font-size:11px;color:var(--grey);margin-top:3px}
+
+  footer{max-width:1100px;margin:24px auto;padding:16px;font-size:12px;color:var(--grey);
+    border-top:1px solid var(--line)}
+  @media(max-width:520px){
+    .row2{grid-template-columns:1fr}
+    .logo{font-size:18px}
+  }
+  /* На тесен екран (телефон) таблицата се събира — всеки ред става блок */
+  @media(max-width:640px){
+    .wrap{padding:14px 12px 0}
+    table{min-width:0}
+    .table-wrap{overflow-x:visible}
+    thead{display:none}
+    tbody tr{display:block;background:#fff !important;
+      border-bottom:2px solid var(--line);padding:8px 0}
+    tbody td{display:flex;justify-content:space-between;align-items:baseline;
+      gap:14px;border:none;padding:5px 14px;text-align:right}
+    tbody td::before{content:attr(data-label);font-weight:700;color:var(--grey);
+      font-size:11px;text-transform:uppercase;letter-spacing:.4px;
+      text-align:left;white-space:nowrap;flex:none}
+    tbody td .cell{min-width:0}
+    td.c-model .cell{font-size:16px}
+    td.c-price{font-size:17px}
+    body.admin tbody td.actions-col{display:flex}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SIGMA<span>CARS</span></div>
+  <div class="tagline">Каталог с цени — всички основни марки</div>
+  <button class="admin-btn" id="adminToggle">⚙ Админ</button>
+</header>
+
+<div class="wrap">
+  <div class="summary" id="summary"></div>
+  <div class="search-box">
+    <input type="text" id="q" placeholder="Търси по модел, марка, гориво, задвижване… напр. „RAV4“, „хибрид 4x4“, „Kia електрически“">
+  </div>
+  <div class="filters">
+    <select id="sortSel">
+      <option value="brand|1">↕ Подреди: Марка</option>
+      <option value="model|1">↕ Подреди: Модел</option>
+      <option value="price|1">↕ Подреди: Цена ↑ (ниска→висока)</option>
+      <option value="price|-1">↕ Подреди: Цена ↓ (висока→ниска)</option>
+      <option value="fuel|1">↕ Подреди: Гориво</option>
+      <option value="drive|1">↕ Подреди: Задвижване</option>
+      <option value="status|1">↕ Подреди: Статус</option>
+    </select>
+    <select id="fBrand"><option value="">Всички марки</option></select>
+    <select id="fFuel">
+      <option value="">Всяко гориво</option>
+      <option>Бензин</option><option>Дизел</option><option>Хибрид</option>
+      <option>Plug-in хибрид</option><option>Mild Hybrid</option><option>Електрически</option>
+      <option>LPG</option>
+    </select>
+    <select id="fDrive">
+      <option value="">Всяко задвижване</option>
+      <option value="Предно">Предно (2WD)</option>
+      <option value="4x4">4x4 / AWD</option>
+      <option value="Задно">Задно (RWD)</option>
+    </select>
+    <select id="fBody">
+      <option value="">Всяка каросерия</option>
+      <option value="Хечбек">Хечбек</option>
+      <option value="Седан">Седан</option>
+      <option value="SUV">SUV / Джип</option>
+      <option value="Комби">Комби</option>
+      <option value="Купе">Купе</option>
+      <option value="Ван">Ван</option>
+      <option value="Пикап">Пикап</option>
+    </select>
+    <select id="fYear"><option value="">Всяка година</option></select>
+    <input type="number" id="fPriceMin" class="price-f" placeholder="Цена от €" inputmode="numeric">
+    <input type="number" id="fPriceMax" class="price-f" placeholder="Цена до €" inputmode="numeric">
+    <button id="clearF" class="clear-btn">✕ Изчисти филтрите</button>
+  </div>
+
+  <div class="admin-bar">
+    <span class="info">Режим админ — можеш да добавяш и коригираш модели. Промените се пазят в браузъра. Прави редовно експорт за резервно копие.</span>
+    <button class="btn primary" id="addBtn">+ Добави модел</button>
+    <button class="btn ghost" id="exportBtn">⬇ Експорт (резервно копие)</button>
+    <button class="btn ghost" id="importBtn">⬆ Импорт</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+    <button class="btn ghost" id="resetBtn">↺ Възстанови оригинала</button>
+  </div>
+
+  <div class="count" id="count"></div>
+  <div id="grid"></div>
+  <div class="empty" id="empty" style="display:none">Няма намерени модели по това търсене.</div>
+</div>
+
+<footer id="footer"></footer>
+
+<!-- ===== Modal: add / edit ===== -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Добави модел</h2>
+    <input type="hidden" id="fId">
+    <div class="field">
+      <label>Марка *</label>
+      <input id="fmBrand" list="brandList" placeholder="Toyota / Kia / …">
+      <datalist id="brandList"></datalist>
+    </div>
+    <div class="field">
+      <label>Модел *</label>
+      <input id="fmModel" placeholder="напр. Corolla Cross">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Година / модел</label>
+        <input id="fmYear" placeholder="напр. MY26 / 2026">
+      </div>
+      <div class="field">
+        <label>Задвижване</label>
+        <input id="fmDrive" placeholder="напр. Предно (2WD) / 4x4 (AWD)">
+      </div>
+    </div>
+    <div class="field">
+      <label>Гориво</label>
+      <input id="fmFuel" placeholder="напр. Хибрид / Plug-in хибрид">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Цена от (€)</label>
+        <input id="fmEurFrom" type="number" inputmode="decimal" placeholder="напр. 30657">
+      </div>
+      <div class="field">
+        <label>Цена от (лв)</label>
+        <input id="fmBgnFrom" type="number" inputmode="decimal" placeholder="авт. изчисление">
+        <div class="hint">Остави празно за автоматично изчисление по 1 € = 1.95583 лв</div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Цена до — макс трим (€)</label>
+        <input id="fmEurTo" type="number" inputmode="decimal" placeholder="по желание">
+      </div>
+      <div class="field">
+        <label>Цена до — макс трим (лв)</label>
+        <input id="fmBgnTo" type="number" inputmode="decimal" placeholder="авт. изчисление">
+      </div>
+    </div>
+    <div class="field">
+      <label>Статус на цената</label>
+      <select id="fmStatus">
+        <option value="confirmed">Потвърдена</option>
+        <option value="indicative">Ориентировъчна</option>
+        <option value="pending">За проверка</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Линк към ценова листа / PDF брошура</label>
+      <input id="fmPricelist" placeholder="https://…">
+    </div>
+    <div class="field">
+      <label>Линк към страницата на модела</label>
+      <input id="fmPage" placeholder="https://…">
+    </div>
+    <div class="field">
+      <label>Бележки</label>
+      <textarea id="fmNote" placeholder="напр. диапазон по тримове, промоция, скрийншот…"></textarea>
+    </div>
+    <div class="field">
+      <label>Ключови думи за търсене</label>
+      <input id="fmKw" placeholder="напр. рав4 rav4 джип suv">
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="cancelBtn">Отказ</button>
+      <button class="btn primary" id="saveBtn">Запази</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   SIGMACARS — Каталог с цени · клиентска част
+   Данните се пазят централно на сървъра (Koyeb).
+   Админ паролата се проверява на сървъра — НЕ стои тук.
+   ============================================================ */
+const RATE = 1.95583;                 // 1 EUR = 1.95583 BGN
+const CACHE_KEY = "sigmacars_catalog_cache";   // офлайн кеш в браузъра
+const CATALOG_DATE = "23.05.2026";
+const T = "https://scene7.toyota.eu/is/content/toyotaeurope/toyota/nmsc/bulgaria/cross-model/brochures-and-prices/";
+const DAC = "https://www.dacia.bg/CountriesData/Bulgaria/images/01Pricelists/Pricelist_Dacia_";
+const REN = "https://www.renault.bg/CountriesData/Bulgaria/images/pricelist/Pricelist_";
+const SK  = "https://www.skoda-auto.bg/_doc/";
+const HY  = "https://hyundai.bg/wp-content/uploads/";
+const OP  = "https://www.opel.bg/content/dam/opel/bulgaria/";
+const CIT = "https://www.citroen.bg/content/dam/citroen/bulgaria/";
+const FT  = "https://www.fiat.bg/content/dam/fiat2023/bg/price-list/";
+const MB="https://www.mercedes-benz.bg/buy-new/";
+const BW="https://www.bmw.bg/bg/all-models/brochure-download.html";
+const AU="https://www.audi.bg/info-materiali/cenovi-listi-pdf-format";
+const VO="https://www.volvocars.com/bg/l/price-list/";
+const LX="https://www.lexus.bg/new-cars/brochures";
+const MN="https://www.mini.bg/bg_BG/home/explore/pricelist-and-catalogue.html";
+const LR="https://www.landrover.bg/build-and-price/brochures";
+const JG="https://www.jaguar.bg/jaguar-range/overview";
+const PO="https://www.porsche.com/bulgaria/models/";
+const CU="https://www.cupraofficial.com/";
+const AR="https://www.alfaromeo.bg/pricelist";
+const JP="https://www.jeep.com/bg/pricelists.html";
+const SU="https://subaru.bg/";
+const TE="https://www.tesla.com/bg_bg";
+const BY="https://www.byd.com/bg";
+const MGM="https://www.mgmotor.bg/";
+const GW="https://www.greatwall.bg/";
+const CH="https://www.cheryinternational.com/";
+const OM="https://www.omoda-jaecoo.bg/";
+const JC="https://www.omoda-jaecoo.bg/";
+const DF="https://chinamotor.bg/";
+const DS="https://www.dsautomobiles.bg/tools/brochure-price.html";
+/* P() — кратък запис: модел със статус „за проверка" + официална ценова листа */
+function P(id,brand,model,fuel,drive,pricelist,kw,extra){
+  return Object.assign({id:id,brand:brand,model:model,year:"2026",fuel:fuel,drive:drive,
+    eurFrom:null,bgnFrom:null,eurTo:null,bgnTo:null,status:"pending",
+    pricelist:pricelist,page:"",note:"Цена — въведи от официалната ценова листа",kw:kw}, extra||{});
+}
+
+/* ---- Начален каталог (Toyota + Kia, България) ---- */
+const DEFAULT_CATALOG = [
+  /* ===== KIA — базови цени потвърдени от kia.bg на 21.05.2026 ===== */
+  {id:"kia-picanto", brand:"Kia", model:"Picanto", year:"2026", fuel:"Бензин",
+   drive:"Предно (2WD)", eurFrom:16841, bgnFrom:32938, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/picanto",
+   page:"https://kia.bg/bg/models/picanto", note:"", kw:"пиканто picanto малък градски"},
+  {id:"kia-stonic", brand:"Kia", model:"Stonic", year:"2026", fuel:"Бензин / Mild Hybrid",
+   drive:"Предно (2WD)", eurFrom:21448, bgnFrom:41949, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/new-stonic",
+   page:"https://kia.bg/bg/models/new-stonic", note:"", kw:"стоник stonic кросоувър suv"},
+  {id:"kia-ceed", brand:"Kia", model:"Ceed", year:"2026", fuel:"Бензин / Mild Hybrid",
+   drive:"Предно (2WD)", eurFrom:21469, bgnFrom:41990, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/ceed",
+   page:"https://kia.bg/bg/models/ceed", note:"", kw:"сийд ceed хечбек"},
+  {id:"kia-ceed-sw", brand:"Kia", model:"Ceed SW", year:"2026", fuel:"Бензин / Mild Hybrid",
+   drive:"Предно (2WD)", eurFrom:22287, bgnFrom:43590, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/ceed-sw",
+   page:"https://kia.bg/bg/models/ceed-sw", note:"Комби версия", kw:"сийд ceed sw комби бараван"},
+  {id:"kia-xceed", brand:"Kia", model:"XCeed", year:"2026", fuel:"Бензин / Mild Hybrid",
+   drive:"Предно (2WD)", eurFrom:24536, bgnFrom:47988, eurTo:35980, bgnTo:70371,
+   status:"confirmed",
+   pricelist:"https://kia.bg/files/catalogue/Model/34/price_list/1535/Eur%20XCEED%20Pricelist%2001%2001%2026.pdf",
+   page:"https://kia.bg/bg/models/x-ceed",
+   note:"Диапазон по тримове: Comfort 24 530 € → GT-Line 35 980 €", kw:"иксийд xceed кросоувър"},
+  {id:"kia-k4", brand:"Kia", model:"K4", year:"2026", fuel:"Бензин",
+   drive:"Предно (2WD)", eurFrom:26990, bgnFrom:52788, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/k4",
+   page:"https://kia.bg/bg/models/k4", note:"", kw:"к4 k4 седан"},
+  {id:"kia-niro", brand:"Kia", model:"Niro", year:"2026", fuel:"Хибрид / Plug-in хибрид / Електрически",
+   drive:"Предно (2WD)", eurFrom:30657, bgnFrom:59960, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/niro",
+   page:"https://kia.bg/bg/models/niro", note:"", kw:"ниро niro кросоувър suv еко"},
+  {id:"kia-sportage", brand:"Kia", model:"Sportage", year:"2026", fuel:"Хибрид / Plug-in хибрид / Бензин",
+   drive:"Предно / 4x4 (AWD)", eurFrom:30657, bgnFrom:59960, eurTo:null, bgnTo:null,
+   status:"confirmed",
+   pricelist:"https://kia.bg/files/catalogue/Model/40/price_list/1630/Eur%20SPORTAGE%20FL%20Pricelist_04%2001%2026.pdf",
+   page:"https://kia.bg/bg/models/new-sportage", note:"", kw:"спортидж sportage джип suv 4x4"},
+  {id:"kia-sorento", brand:"Kia", model:"Sorento", year:"2026", fuel:"Хибрид / Plug-in хибрид / Дизел",
+   drive:"4x4 (AWD)", eurFrom:53680, bgnFrom:104989, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/sorento",
+   page:"https://kia.bg/bg/models/sorento", note:"7 места", kw:"соренто sorento джип suv 4x4 7 места"},
+  {id:"kia-ev3", brand:"Kia", model:"EV3", year:"2026", fuel:"Електрически",
+   drive:"Предно (2WD)", eurFrom:34666, bgnFrom:67801, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/ev3",
+   page:"https://kia.bg/bg/models/ev3",
+   note:"Стандартна цена от 35 739 €; промо цена от 34 666 €", kw:"ев3 ev3 електрически ток suv"},
+  {id:"kia-ev4", brand:"Kia", model:"EV4", year:"2026", fuel:"Електрически",
+   drive:"Предно (2WD)", eurFrom:35264, bgnFrom:68970, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/ev4",
+   page:"https://kia.bg/bg/models/ev4",
+   note:"Стандартна цена от 38 336 €; промо цена от 35 264 €", kw:"ев4 ev4 електрически ток седан"},
+  {id:"kia-ev6", brand:"Kia", model:"EV6", year:"2026", fuel:"Електрически",
+   drive:"Задно / 4x4 (AWD)", eurFrom:37626, bgnFrom:73590, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/new-ev6",
+   page:"https://kia.bg/bg/models/new-ev6",
+   note:"Стандартна цена от 40 898 €; промо цена от 37 626 €", kw:"ев6 ev6 електрически ток"},
+  {id:"kia-ev9", brand:"Kia", model:"EV9", year:"2026", fuel:"Електрически",
+   drive:"Задно / 4x4 (AWD)", eurFrom:56352, bgnFrom:110215, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/ev9",
+   page:"https://kia.bg/bg/models/ev9",
+   note:"7 места; стандартна цена от 61 252 €", kw:"ев9 ev9 електрически ток suv 7 места"},
+  {id:"kia-pv5-pass", brand:"Kia", model:"PV5 Passenger", year:"2026", fuel:"Електрически",
+   drive:"Предно (2WD)", eurFrom:40893, bgnFrom:79980, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/pv5-passenger",
+   page:"https://kia.bg/bg/models/pv5-passenger", note:"Пътнически ван", kw:"pv5 пасатжерски ван бус"},
+  {id:"kia-pv5-cargo", brand:"Kia", model:"PV5 Cargo", year:"2026", fuel:"Електрически",
+   drive:"Предно (2WD)", eurFrom:39364, bgnFrom:76989, eurTo:null, bgnTo:null,
+   status:"confirmed", pricelist:"https://kia.bg/bg/models/pv5-cargo",
+   page:"https://kia.bg/bg/models/pv5-cargo", note:"Лекотоварен ван", kw:"pv5 карго ван бус лекотоварен"},
+
+  /* ===== TOYOTA — модели и официални ценови листи потвърдени; цените за проверка ===== */
+  {id:"toy-aygo-x", brand:"Toyota", model:"Aygo X", year:"MY26", fuel:"Хибрид (бензин)",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"january/06022026_AYGO_X_HEV_MC%2026_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/aygo-x",
+   note:"Цена — въведи от ценовата листа", kw:"айго aygo x малък градски"},
+  {id:"toy-yaris", brand:"Toyota", model:"Yaris", year:"MY25/MY26", fuel:"Хибрид",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/28042026_Yaris_My25_My26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/yaris",
+   note:"Цена — въведи от ценовата листа", kw:"ярис yaris хечбек"},
+  {id:"toy-yaris-cross", brand:"Toyota", model:"Yaris Cross", year:"MY26", fuel:"Хибрид",
+   drive:"Предно / 4x4 (AWD)", eurFrom:25016, bgnFrom:48927, eurTo:34065, bgnTo:66624,
+   status:"indicative", pricelist:T+"april/17042026_Yaris_Cross_My26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/yaris-cross",
+   note:"Ориентировъчно по дилърски оферти — потвърди от ценовата листа", kw:"ярис крос yaris cross suv кросоувър"},
+  {id:"toy-corolla-hb", brand:"Toyota", model:"Corolla Хечбек", year:"MY26", fuel:"Хибрид",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/20042026_Corolla_Hb_Ts_My26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/corolla-hatchback",
+   note:"Цена — въведи от ценовата листа", kw:"корола corolla хечбек hatchback"},
+  {id:"toy-corolla-sdn", brand:"Toyota", model:"Corolla Седан", year:"MY26", fuel:"Хибрид",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/20042026_Corolla_Sdn_My26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/corolla-sedan",
+   note:"Цена — въведи от ценовата листа", kw:"корола corolla седан sedan"},
+  {id:"toy-corolla-ts", brand:"Toyota", model:"Corolla Touring Sports", year:"MY26", fuel:"Хибрид",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/20042026_Corolla_Hb_Ts_My26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/corolla-touring-sports",
+   note:"Комби версия — цена въведи от ценовата листа", kw:"корола corolla touring sports комби"},
+  {id:"toy-corolla-cross", brand:"Toyota", model:"Corolla Cross", year:"MY26", fuel:"Хибрид",
+   drive:"Предно / 4x4 (AWD)", eurFrom:32990, bgnFrom:64523, eurTo:null, bgnTo:null,
+   status:"indicative", pricelist:T+"april/16042026_CorollaCross_MY26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/corolla-cross",
+   note:"Ориентировъчно (1.8 Executive, промо) — потвърди от ценовата листа", kw:"корола крос corolla cross suv"},
+  {id:"toy-camry", brand:"Toyota", model:"Camry", year:"MY26", fuel:"Хибрид",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/16042026_CAMRY_MY26_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/camry",
+   note:"Цена — въведи от ценовата листа", kw:"камри camry седан"},
+  {id:"toy-prius", brand:"Toyota", model:"Prius Plug-in", year:"MY27", fuel:"Plug-in хибрид",
+   drive:"Предно (2WD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/27042026_Prius_Plug-In_My27_PriceList.pdf",
+   page:"https://www.toyota.bg/new-cars/prius-plugin",
+   note:"Цена — въведи от ценовата листа", kw:"приус prius plug-in plugin хибрид"},
+  {id:"toy-chr", brand:"Toyota", model:"C-HR", year:"MY26", fuel:"Хибрид / Plug-in хибрид",
+   drive:"Предно / 4x4 (AWD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/16042026_NG_TOYOTA_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/new-toyota-c-hr",
+   note:"Цена — въведи от ценовата листа", kw:"chr ц-хр кросоувър suv"},
+  {id:"toy-chr-plus", brand:"Toyota", model:"C-HR+", year:"2026", fuel:"Електрически",
+   drive:"Предно / 4x4 (AWD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"march/31032026_Toyota_C-hr_Plus_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/toyota-c-hr-plus",
+   note:"Изцяло електрически — цена въведи от ценовата листа", kw:"chr+ ц-хр плюс електрически ток suv"},
+  {id:"toy-rav4", brand:"Toyota", model:"RAV4", year:"NG25", fuel:"Хибрид / Plug-in хибрид",
+   drive:"Предно / 4x4 (AWD)", eurFrom:42490, bgnFrom:83103, eurTo:45990, bgnTo:89949,
+   status:"indicative", pricelist:T+"april/16042026_NG_RAV4_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/rav4",
+   note:"Ориентировъчен диапазон — потвърди от ценовата листа", kw:"рав4 rav4 джип suv 4x4"},
+  {id:"toy-bz4x", brand:"Toyota", model:"bZ4X", year:"MC25", fuel:"Електрически",
+   drive:"Предно / 4x4 (AWD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"march/06032026_Toyota_bZ4X_MC25_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/bz4x",
+   note:"Изцяло електрически — цена въведи от ценовата листа", kw:"bz4x бз4х електрически ток suv"},
+  {id:"toy-bz4x-touring", brand:"Toyota", model:"bZ4X Touring", year:"2026", fuel:"Електрически",
+   drive:"4x4 (AWD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"march/27032026_Toyota_bZ4X_Touring_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/bz4x-touring",
+   note:"Изцяло електрически комби — цена въведи от ценовата листа", kw:"bz4x touring електрически комби"},
+  {id:"toy-land-cruiser", brand:"Toyota", model:"Land Cruiser 250", year:"MY27", fuel:"Дизел / Хибрид",
+   drive:"4x4 (AWD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"may/08052026_Land_Cruiser_250_My27_Hybrid_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/land-cruiser",
+   note:"Цена — въведи от ценовата листа", kw:"ленд крузер land cruiser джип suv 4x4 офроуд"},
+  {id:"toy-hilux", brand:"Toyota", model:"Hilux", year:"'25", fuel:"Дизел",
+   drive:"4x4 (AWD)", eurFrom:null, bgnFrom:null, eurTo:null, bgnTo:null,
+   status:"pending", pricelist:T+"april/11122025_NEW_Hilux25_Pricelist.pdf",
+   page:"https://www.toyota.bg/new-cars/hilux",
+   note:"Пикап — цена въведи от ценовата листа", kw:"хайлукс hilux пикап 4x4 офроуд"},
+
+  /* ===== ПАРТИДА 1 — масови марки (модели + официални ценови листи; цените за проверка) ===== */
+  /* --- Dacia --- */
+  P("dac-sandero","Dacia","Sandero","Бензин / LPG","Предно (2WD)",DAC+"Sandero.pdf","дача dacia sandero сандеро хечбек"),
+  P("dac-sandero-stepway","Dacia","Sandero Stepway","Бензин / LPG","Предно (2WD)",DAC+"Sandero_Stepway.pdf","дача dacia sandero stepway сандеро степуей"),
+  P("dac-jogger","Dacia","Jogger","Бензин / LPG / Хибрид","Предно (2WD)",DAC+"Jogger.pdf","дача dacia jogger джогер комби 7 места"),
+  P("dac-duster","Dacia","Duster","Бензин / LPG / Хибрид","Предно / 4x4 (AWD)",DAC+"Duster.pdf","дача dacia duster дъстер джип suv 4x4"),
+  P("dac-bigster","Dacia","Bigster","Хибрид / Mild Hybrid","Предно / 4x4 (AWD)",DAC+"Bigster.pdf","дача dacia bigster бигстер джип suv"),
+  P("dac-spring","Dacia","Spring","Електрически","Предно (2WD)",DAC+"Spring.pdf","дача dacia spring спринг електрически ток"),
+  /* --- Renault --- */
+  P("ren-clio","Renault","Clio","Бензин / Хибрид","Предно (2WD)","https://www.renault.bg/range.html","рено renault clio клио хечбек"),
+  P("ren-captur","Renault","Captur","Бензин / Хибрид","Предно (2WD)",REN+"newCaptur.pdf","рено renault captur каптур suv кросоувър"),
+  P("ren-symbioz","Renault","Symbioz","Хибрид","Предно (2WD)",REN+"SYMBIOZ_MY25.pdf","рено renault symbioz симбиоз suv"),
+  P("ren-austral","Renault","Austral","Mild Hybrid / Хибрид","Предно (2WD)",REN+"newAustral.pdf","рено renault austral острал джип suv"),
+  P("ren-rafale","Renault","Rafale","Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)",REN+"Rafale.pdf","рено renault rafale рафал suv купе"),
+  P("ren-scenic","Renault","Scenic E-Tech","Електрически","Предно (2WD)",REN+"Scenic.pdf","рено renault scenic сценик електрически ток suv"),
+  P("ren-5","Renault","Renault 5 E-Tech","Електрически","Предно (2WD)",REN+"Renault_5.pdf","рено renault 5 петица електрически ток хечбек"),
+  P("ren-4","Renault","Renault 4 E-Tech","Електрически","Предно (2WD)",REN+"Renault_4.pdf","рено renault 4 четворка електрически ток suv"),
+  /* --- Škoda --- */
+  P("sko-fabia","Škoda","Fabia","Бензин","Предно (2WD)",SK+"54b378c0-5e35-44d2-9278-3468f85d738e","шкода skoda fabia фабия хечбек"),
+  P("sko-scala","Škoda","Scala","Бензин","Предно (2WD)",SK+"d560ed31-f351-4ead-95d9-0a7836d79bba","шкода skoda scala скала хечбек"),
+  P("sko-kamiq","Škoda","Kamiq","Бензин","Предно (2WD)",SK+"8f701da2-2a05-4a2e-a0b7-7c3e327543e7","шкода skoda kamiq камик suv кросоувър"),
+  P("sko-karoq","Škoda","Karoq","Бензин / Дизел","Предно / 4x4 (AWD)",SK+"41bd2ef5-5f7f-4197-84e1-26d9475d7497","шкода skoda karoq карок джип suv"),
+  P("sko-octavia","Škoda","Octavia","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",SK+"3ae2e43c-9725-4f3e-b4aa-6778c704049e","шкода skoda octavia октавия лифтбек седан"),
+  P("sko-octavia-combi","Škoda","Octavia Combi","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",SK+"7f99e690-fc3e-491a-b9ac-6c557e030639","шкода skoda octavia combi октавия комби"),
+  P("sko-superb","Škoda","Superb","Бензин / Дизел / Plug-in хибрид","Предно / 4x4 (AWD)",SK+"ba3d9c33-ce7b-4f07-92bb-bc5c871ed9d5","шкода skoda superb суперб лифтбек седан"),
+  P("sko-superb-combi","Škoda","Superb Combi","Бензин / Дизел / Plug-in хибрид","Предно / 4x4 (AWD)",SK+"39d0fed8-bc6a-4627-9a93-1db1fd4d126b","шкода skoda superb combi суперб комби"),
+  P("sko-kodiaq","Škoda","Kodiaq","Бензин / Дизел / Plug-in хибрид","Предно / 4x4 (AWD)",SK+"0da68d14-7fab-4e16-ad9e-d54bba9d4716","шкода skoda kodiaq кодиак джип suv 7 места"),
+  P("sko-enyaq","Škoda","Enyaq","Електрически","Задно / 4x4 (AWD)",SK+"ac5f3e94-0a3a-48b7-a358-36e7380dc4b8","шкода skoda enyaq еняк електрически ток suv"),
+  P("sko-elroq","Škoda","Elroq","Електрически","Задно / 4x4 (AWD)",SK+"cfb517cd-f2a8-411c-ae68-fc5f9c05fb2b","шкода skoda elroq елрок електрически ток suv"),
+  /* --- Volkswagen --- */
+  P("vw-polo","Volkswagen","Polo","Бензин","Предно (2WD)","https://www.volkswagen.bg/polo/polo/informacionni-materiali","фолксваген volkswagen vw polo поло хечбек"),
+  P("vw-golf","Volkswagen","Golf","Бензин / Mild Hybrid","Предно (2WD)","https://www.volkswagen.bg/golf/noviyat-golf/informacionni-materiali","фолксваген volkswagen vw golf голф хечбек"),
+  P("vw-tcross","Volkswagen","T-Cross","Бензин","Предно (2WD)","https://www.volkswagen.bg/t-cross/noviyat-t-cross/informacionni-materiali","фолксваген volkswagen vw t-cross тикрос suv"),
+  P("vw-taigo","Volkswagen","Taigo","Бензин","Предно (2WD)","https://www.volkswagen.bg/taigo/taigo/informacionni-materiali","фолксваген volkswagen vw taigo тайго suv купе"),
+  P("vw-troc","Volkswagen","T-Roc","Бензин / Mild Hybrid","Предно / 4x4 (AWD)","https://www.volkswagen.bg/new-t-roc/t-roc/price-list","фолксваген volkswagen vw t-roc трок suv кросоувър",{status:"indicative",eurFrom:29683,bgnFrom:58055,note:"Ориентировъчно — базова 1.5 eTSI 115 к.с.; потвърди от ценовата листа"}),
+  P("vw-tiguan","Volkswagen","Tiguan","Бензин / Дизел / Plug-in хибрид","Предно / 4x4 (AWD)","https://www.volkswagen.bg/tiguan/noviyat-tiguan/cenova-lista","фолксваген volkswagen vw tiguan тигуан джип suv"),
+  P("vw-tayron","Volkswagen","Tayron","Бензин / Plug-in хибрид","Предно / 4x4 (AWD)","https://www.volkswagen.bg/noviyat-tayron/tayron/cenova-lista","фолксваген volkswagen vw tayron тайрон джип suv 7 места"),
+  P("vw-touareg","Volkswagen","Touareg","Дизел / Plug-in хибрид","4x4 (AWD)","https://www.volkswagen.bg/touareg/noviyat-touareg/informacionni-materiali","фолксваген volkswagen vw touareg туарег джип suv 4x4"),
+  P("vw-passat","Volkswagen","Passat","Бензин / Дизел / Plug-in хибрид","Предно (2WD)","https://www.volkswagen.bg/passat/noviyat-passat/informacionni-materiali","фолксваген volkswagen vw passat пасат комби"),
+  P("vw-touran","Volkswagen","Touran","Бензин","Предно (2WD)","https://www.volkswagen.bg/touran/touran/informacionni-materiali","фолксваген volkswagen vw touran туран ван 7 места"),
+  P("vw-id3","Volkswagen","ID.3","Електрически","Задно (RWD)","https://www.volkswagen.bg/id3/noviyat-id.3/informacionni-materiali","фолксваген volkswagen vw id3 id.3 електрически ток хечбек"),
+  P("vw-id4","Volkswagen","ID.4","Електрически","Задно / 4x4 (AWD)","https://www.volkswagen.bg/id.4/id.4/informacionni-materiali","фолксваген volkswagen vw id4 id.4 електрически ток suv"),
+  P("vw-id5","Volkswagen","ID.5","Електрически","Задно / 4x4 (AWD)","https://www.volkswagen.bg/id.5/id.5/informacionni-materiali","фолксваген volkswagen vw id5 id.5 електрически ток suv купе"),
+  P("vw-id7","Volkswagen","ID.7","Електрически","Задно (RWD)","https://www.volkswagen.bg/id.7/id.7/informacionni-materiali","фолксваген volkswagen vw id7 id.7 електрически ток седан комби"),
+  P("vw-idbuzz","Volkswagen","ID. Buzz","Електрически","Задно / 4x4 (AWD)","https://www.volkswagen.bg/informacionni-materiali","фолксваген volkswagen vw id buzz бъз ван бус електрически"),
+  /* --- Hyundai --- */
+  P("hy-i10","Hyundai","i10","Бензин","Предно (2WD)","https://hyundai.bg/price-list/","хюндай hyundai i10 малък градски"),
+  P("hy-i20","Hyundai","i20","Бензин","Предно (2WD)",HY+"2025/01/hyundai_i20-bc3-pe_price-list_08.05.2026.pdf","хюндай hyundai i20 хечбек"),
+  P("hy-i30","Hyundai","i30 Hatchback","Бензин","Предно (2WD)",HY+"2025/01/hyundai_i30-pd-pe-2_hatchback_price-list_08.05.2026.pdf","хюндай hyundai i30 хечбек"),
+  P("hy-i30w","Hyundai","i30 Wagon","Бензин","Предно (2WD)",HY+"2025/01/hyundai_i30-pd-pe-2_wagon_price-list_08.05.2026.pdf","хюндай hyundai i30 wagon комби"),
+  P("hy-inster","Hyundai","INSTER","Електрически","Предно (2WD)",HY+"2025/01/hyundai_inster-ax-ev_price-list_13.05.2026_efa_s2.pdf","хюндай hyundai inster инстер електрически ток",{status:"indicative",eurFrom:20960,bgnFrom:40994,note:"Ориентировъчно (специална серия) — потвърди от ценовата листа"}),
+  P("hy-bayon","Hyundai","BAYON","Бензин","Предно (2WD)",HY+"2025/01/hyundai_bayon_cuv_price-list_08.05.2026.pdf","хюндай hyundai bayon баьон suv кросоувър",{status:"indicative",eurFrom:22470,bgnFrom:43948,note:"Ориентировъчно (специална серия) — потвърди от ценовата листа"}),
+  P("hy-kona","Hyundai","KONA","Бензин / Хибрид / Електрически","Предно (2WD)","https://hyundai.bg/price-list/","хюндай hyundai kona кона suv кросоувър"),
+  P("hy-tucson","Hyundai","TUCSON","Бензин / Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)",HY+"2025/01/hyundai_tucson_nx4e-fl_price-list_08.05.2026_so.pdf","хюндай hyundai tucson туксон джип suv",{status:"indicative",eurFrom:34980,bgnFrom:68415,note:"Ориентировъчно (специална серия) — потвърди от ценовата листа"}),
+  P("hy-santafe","Hyundai","SANTA FE","Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)",HY+"2025/01/hyundai_santa-fe-mx-5_price-list_08.05.2026.pdf","хюндай hyundai santa fe санта фе джип suv 7 места"),
+  P("hy-staria","Hyundai","STARIA","Хибрид","Предно (2WD)",HY+"2025/01/hyundai_staria_hybrid_us4_price-list_15.07.2025.pdf","хюндай hyundai staria стария ван бус 7 9 места"),
+  P("hy-ioniq5","Hyundai","IONIQ 5","Електрически","Задно / 4x4 (AWD)",HY+"2025/01/hyundai_ioniq-5-ne-pe_my26_price-list_11.03.2026_efa_s2.pdf","хюндай hyundai ioniq 5 йоник айоник електрически ток suv"),
+  P("hy-ioniq6","Hyundai","IONIQ 6","Електрически","Задно / 4x4 (AWD)",HY+"2025/10/hyundai_ioniq-6-ce-fl_my26_price-list_11.03.2026_efa_s2_preliminary.pdf","хюндай hyundai ioniq 6 йоник айоник електрически ток седан"),
+  P("hy-ioniq9","Hyundai","IONIQ 9","Електрически","Задно / 4x4 (AWD)",HY+"2025/05/hyundai_ioniq-9-me_price-list_08.05.2026.pdf","хюндай hyundai ioniq 9 йоник айоник електрически ток suv 7 места"),
+  /* --- Ford --- */
+  P("frd-puma","Ford","Puma","Бензин / Mild Hybrid","Предно (2WD)","https://www.ford.bg/brochures_and_pricelists","форд ford puma пума suv кросоувър"),
+  P("frd-puma-gen-e","Ford","Puma Gen-E","Електрически","Предно (2WD)","https://www.ford.bg/brochures_and_pricelists","форд ford puma gen-e електрически ток suv"),
+  P("frd-focus","Ford","Focus","Бензин / Mild Hybrid","Предно (2WD)","https://www.ford.bg/brochures_and_pricelists","форд ford focus фокус хечбек комби"),
+  P("frd-kuga","Ford","Kuga","Бензин / Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)","https://www.ford.bg/brochures_and_pricelists","форд ford kuga куга джип suv"),
+  P("frd-explorer","Ford","Explorer","Електрически","Задно / 4x4 (AWD)","https://www.ford.bg/brochures_and_pricelists","форд ford explorer експлорър електрически ток suv"),
+  P("frd-capri","Ford","Capri","Електрически","Задно / 4x4 (AWD)","https://www.ford.bg/brochures_and_pricelists","форд ford capri капри електрически ток suv купе"),
+  P("frd-mache","Ford","Mustang Mach-E","Електрически","Задно / 4x4 (AWD)","https://www.ford.bg/brochures_and_pricelists","форд ford mustang mach-e мах-е електрически ток suv"),
+  P("frd-mustang","Ford","Mustang","Бензин","Задно (RWD)","https://www.ford.bg/brochures_and_pricelists","форд ford mustang мустанг купе спортен"),
+  /* --- Peugeot --- */
+  P("peu-208","Peugeot","208","Бензин / Mild Hybrid / Електрически","Предно (2WD)","https://www.peugeot.bg/tools/download-brochure.html","пежо peugeot 208 хечбек е-208"),
+  P("peu-2008","Peugeot","2008","Бензин / Mild Hybrid / Електрически","Предно (2WD)","https://www.peugeot.bg/tools/download-brochure.html","пежо peugeot 2008 suv кросоувър е-2008"),
+  P("peu-308","Peugeot","308","Бензин / Mild Hybrid / Plug-in хибрид","Предно (2WD)","https://www.peugeot.bg/tools/download-brochure.html","пежо peugeot 308 хечбек комби"),
+  P("peu-408","Peugeot","408","Mild Hybrid / Plug-in хибрид / Електрически","Предно (2WD)","https://www.peugeot.bg/tools/download-brochure.html","пежо peugeot 408 фастбек suv"),
+  P("peu-3008","Peugeot","3008","Mild Hybrid / Хибрид / Електрически","Предно / 4x4 (AWD)","https://www.peugeot.bg/tools/download-brochure.html","пежо peugeot 3008 джип suv е-3008"),
+  P("peu-5008","Peugeot","5008","Mild Hybrid / Електрически","Предно (2WD)","https://www.peugeot.bg/tools/download-brochure.html","пежо peugeot 5008 джип suv 7 места"),
+  /* --- Opel --- */
+  P("opl-corsa","Opel","Corsa","Бензин / Електрически","Предно (2WD)",OP+"brochures/downloads/Pricelist/Corsa_MY26_J2_v1.pdf","опел opel corsa корса хечбек"),
+  P("opl-mokka","Opel","Mokka","Бензин / Mild Hybrid / Електрически","Предно (2WD)",OP+"brochures/downloads/Pricelist/Mokka_MY26_62.pdf","опел opel mokka мока suv кросоувър"),
+  P("opl-frontera","Opel","Frontera","Mild Hybrid / Електрически","Предно (2WD)",OP+"brochures/downloads/Pricelist/Frontera_MY26_C2_v2.pdf","опел opel frontera фронтера джип suv 7 места"),
+  P("opl-astra","Opel","Astra","Бензин / Mild Hybrid / Plug-in хибрид / Електрически","Предно (2WD)",OP+"brochures/downloads/Pricelist/2025/Astra_Range_E4_BGN_EUR_v3.pdf","опел opel astra астра хечбек"),
+  P("opl-astra-st","Opel","Astra Sports Tourer","Бензин / Mild Hybrid / Plug-in хибрид / Електрически","Предно (2WD)",OP+"brochures/downloads/Pricelist/2025/Astra_Range_E4_BGN_EUR_v3.pdf","опел opel astra sports tourer астра комби"),
+  P("opl-grandland","Opel","Grandland","Mild Hybrid / Plug-in хибрид / Електрически","Предно / 4x4 (AWD)",OP+"price-list/Grandland_MY26_C2_Update_V2.pdf","опел opel grandland грандленд джип suv"),
+
+  /* ===== ПАРТИДА 2 — масови марки ===== */
+  /* --- Citroën --- */
+  P("cit-c3","Citroën","C3","Бензин / Електрически","Предно (2WD)",CIT+"price_lists/may2026/Price_e-C3-C3_202605_v1.pdf","ситроен citroen c3 ц3 хечбек е-с3"),
+  P("cit-c3-aircross","Citroën","C3 Aircross","Бензин / Mild Hybrid / Електрически","Предно (2WD)",CIT+"price_lists/may2026/Price_e-C3-AIRCROSS-C3-AIRCROSS_202605_v1.pdf","ситроен citroen c3 aircross еъркрос джип suv"),
+  P("cit-c4","Citroën","C4","Бензин / Mild Hybrid / Електрически","Предно (2WD)",CIT+"price_lists/april2026/Price_C4_eC4_MY60_202603.pdf","ситроен citroen c4 ц4 хечбек е-с4"),
+  P("cit-c4x","Citroën","C4 X","Бензин / Електрически","Предно (2WD)",CIT+"price_lists/may2026/Price_C4X_eC4X_MY60_202603_v2-1_new-transport.pdf","ситроен citroen c4 x седан"),
+  P("cit-c5-aircross","Citroën","C5 Aircross","Mild Hybrid / Plug-in хибрид / Електрически","Предно (2WD)",CIT+"price_lists/may2026/Price_C5Aircross_202606_v1.pdf","ситроен citroen c5 aircross еъркрос джип suv"),
+  P("cit-c5x","Citroën","C5 X","Бензин / Plug-in хибрид","Предно (2WD)",CIT+"b2c/price_list/2025/july/Price_New_C5_X_202506_v1.pdf","ситроен citroen c5 x комби лифтбек"),
+  P("cit-berlingo","Citroën","Berlingo","Бензин / Дизел / Електрически","Предно (2WD)",CIT+"price_lists/march2026/Berlingo_MPV_Pricelist_MCA.pdf","ситроен citroen berlingo берлинго ван мпв 7 места"),
+  /* --- Nissan --- */
+  P("nis-micra","Nissan","Micra","Електрически","Предно (2WD)","https://www.nissan.bg/vehicles/new-vehicles.html","нисан nissan micra микра хечбек електрически"),
+  P("nis-juke","Nissan","Juke","Бензин / Хибрид","Предно (2WD)","https://www.nissan.bg/vehicles/new-vehicles.html","нисан nissan juke джук джип suv кросоувър"),
+  P("nis-qashqai","Nissan","Qashqai","Бензин / Хибрид","Предно (2WD)","https://www.nissan.bg/vehicles/new-vehicles.html","нисан nissan qashqai кашкай джип suv"),
+  P("nis-xtrail","Nissan","X-Trail","Хибрид","Предно / 4x4 (AWD)","https://www.nissan.bg/vehicles/new-vehicles.html","нисан nissan x-trail екстрейл джип suv 7 места"),
+  P("nis-ariya","Nissan","Ariya","Електрически","Предно / 4x4 (AWD)","https://www.nissan.bg/vehicles/new-vehicles.html","нисан nissan ariya ария джип suv електрически"),
+  P("nis-leaf","Nissan","Leaf","Електрически","Предно (2WD)","https://www.nissan.bg/vehicles/new-vehicles.html","нисан nissan leaf лийф джип suv електрически"),
+  /* --- Suzuki --- */
+  P("suz-swift","Suzuki","Swift","Бензин / Mild Hybrid","Предно (2WD)","https://suzuki.bg/","сузуки suzuki swift суифт хечбек",{status:"indicative",eurFrom:16612,bgnFrom:32490,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  P("suz-ignis","Suzuki","Ignis","Бензин / Mild Hybrid","Предно / 4x4 (AWD)","https://suzuki.bg/","сузуки suzuki ignis игнис джип suv"),
+  P("suz-vitara","Suzuki","Vitara","Бензин / Mild Hybrid / Хибрид","Предно / 4x4 (AWD)","https://suzuki.bg/","сузуки suzuki vitara витара джип suv"),
+  P("suz-scross","Suzuki","S-Cross","Бензин / Mild Hybrid / Хибрид","Предно / 4x4 (AWD)","https://suzuki.bg/","сузуки suzuki s-cross скрос джип suv"),
+  P("suz-swace","Suzuki","Swace","Хибрид","Предно (2WD)","https://suzuki.bg/","сузуки suzuki swace суейс комби"),
+  P("suz-across","Suzuki","Across","Plug-in хибрид","4x4 (AWD)","https://suzuki.bg/","сузуки suzuki across акрос джип suv"),
+  P("suz-evitara","Suzuki","eVitara","Електрически","Предно / 4x4 (AWD)","https://suzuki.bg/","сузуки suzuki evitara e-vitara витара джип suv електрически",{status:"indicative",eurFrom:32990,bgnFrom:64528,eurTo:41990,bgnTo:82125,note:"Ориентировъчен диапазон — потвърди от ценовата листа"}),
+  /* --- Mazda --- */
+  P("maz-2","Mazda","Mazda2","Бензин","Предно (2WD)","https://www.mazda.bg/home","мазда mazda 2 двойка хечбек"),
+  P("maz-2hyb","Mazda","Mazda2 Hybrid","Хибрид","Предно (2WD)","https://www.mazda.bg/home","мазда mazda 2 hybrid хибрид хечбек"),
+  P("maz-3","Mazda","Mazda3","Бензин / Mild Hybrid","Предно (2WD)","https://www.mazda.bg/home","мазда mazda 3 тройка хечбек седан"),
+  P("maz-cx30","Mazda","CX-30","Бензин / Mild Hybrid","Предно / 4x4 (AWD)","https://www.mazda.bg/home","мазда mazda cx-30 cx30 джип suv"),
+  P("maz-cx5","Mazda","CX-5","Бензин / Mild Hybrid","Предно / 4x4 (AWD)","https://www.mazda.bg/home","мазда mazda cx-5 cx5 джип suv"),
+  P("maz-cx60","Mazda","CX-60","Mild Hybrid / Plug-in хибрид / Дизел","Предно / 4x4 (AWD)","https://www.mazda.bg/home","мазда mazda cx-60 cx60 джип suv"),
+  P("maz-cx80","Mazda","CX-80","Mild Hybrid / Plug-in хибрид / Дизел","4x4 (AWD)","https://www.mazda.bg/home","мазда mazda cx-80 cx80 джип suv 7 места"),
+  P("maz-mx5","Mazda","MX-5","Бензин","Задно (RWD)","https://www.mazda.bg/home","мазда mazda mx-5 mx5 купе родстер кабрио"),
+  P("maz-mx30","Mazda","MX-30","Електрически","Предно (2WD)","https://www.mazda.bg/home","мазда mazda mx-30 mx30 джип suv електрически"),
+  P("maz-6e","Mazda","Mazda 6e","Електрически","Предно / Задно","https://www.mazda.bg/home","мазда mazda 6e шестица седан електрически"),
+  /* --- Honda --- */
+  P("hon-jazz","Honda","Jazz","Хибрид","Предно (2WD)","https://honda.bg/","хонда honda jazz джаз хечбек",{status:"indicative",eurFrom:25990,bgnFrom:50832,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  P("hon-civic","Honda","Civic","Хибрид","Предно (2WD)","https://honda.bg/","хонда honda civic сивик хечбек"),
+  P("hon-hrv","Honda","HR-V","Хибрид","Предно (2WD)","https://honda.bg/","хонда honda hr-v hrv джип suv"),
+  P("hon-zrv","Honda","ZR-V","Хибрид","Предно / 4x4 (AWD)","https://honda.bg/","хонда honda zr-v zrv джип suv"),
+  P("hon-crv","Honda","CR-V","Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)","https://honda.bg/","хонда honda cr-v crv джип suv"),
+  P("hon-eny1","Honda","e:Ny1","Електрически","Предно (2WD)","https://honda.bg/","хонда honda e:ny1 eny1 джип suv електрически"),
+  P("hon-prelude","Honda","Prelude","Хибрид","Предно (2WD)","https://honda.bg/","хонда honda prelude прелюд купе"),
+  /* --- Fiat --- */
+  P("fia-grande-panda","Fiat","Grande Panda","Хибрид / Електрически","Предно (2WD)",FT+"Fiat-Grande-Panda-Pricelist_07-05-2026.pdf","фиат fiat grande panda гранде панда хечбек",{status:"indicative",eurFrom:20947,bgnFrom:40969,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  P("fia-500","Fiat","500","Хибрид / Електрически","Предно (2WD)",FT+"Fiat_500_Pricelist_27_04_2026.pdf","фиат fiat 500 петстотин хечбек е-500 500e"),
+  P("fia-600","Fiat","600","Хибрид / Електрически","Предно (2WD)",FT+"Fiat-600-Pricelist_05-05-2026.pdf","фиат fiat 600 шестстотин джип suv",{status:"indicative",eurFrom:27957,bgnFrom:54679,note:"Ориентировъчно (600 La Prima) — потвърди от ценовата листа"}),
+  P("fia-doblo","Fiat","Doblò","Бензин / Дизел / Електрически","Предно (2WD)",FT+"Pricelist_Doblo_Combi_070526.pdf","фиат fiat doblo добло ван мпв 5 7 места",{status:"indicative",eurFrom:20202,bgnFrom:39512,note:"Ориентировъчно (Combi) — потвърди от ценовата листа"}),
+  /* --- Mitsubishi --- */
+  P("mit-space-star","Mitsubishi","Space Star","Бензин","Предно (2WD)","https://www.mitsubishi-motors.bg/","мицубиши mitsubishi space star спейс стар хечбек"),
+  P("mit-colt","Mitsubishi","Colt","Бензин / Хибрид","Предно (2WD)","https://www.mitsubishi-motors.bg/","мицубиши mitsubishi colt колт хечбек"),
+  P("mit-asx","Mitsubishi","ASX","Бензин / Mild Hybrid / Хибрид","Предно (2WD)","https://www.mitsubishi-motors.bg/","мицубиши mitsubishi asx джип suv кросоувър"),
+  P("mit-eclipse-cross","Mitsubishi","Eclipse Cross","Plug-in хибрид","Предно / 4x4 (AWD)","https://www.mitsubishi-motors.bg/","мицубиши mitsubishi eclipse cross еклипс крос джип suv"),
+  P("mit-outlander","Mitsubishi","Outlander","Plug-in хибрид","4x4 (AWD)","https://www.mitsubishi-motors.bg/models/new-outlander-phev/prices/","мицубиши mitsubishi outlander аутлендер джип suv 7 места"),
+  /* --- SEAT --- */
+  P("sea-ibiza","SEAT","Ibiza","Бензин","Предно (2WD)","https://www.seat.bg/car-shopping-tools/brochure-download","сеат seat ibiza ибиса хечбек"),
+  P("sea-arona","SEAT","Arona","Бензин / Mild Hybrid","Предно (2WD)","https://www.seat.bg/car-shopping-tools/brochure-download","сеат seat arona арона джип suv"),
+  P("sea-leon","SEAT","Leon","Бензин / Mild Hybrid / Plug-in хибрид","Предно (2WD)","https://www.seat.bg/car-shopping-tools/brochure-download","сеат seat leon леон хечбек"),
+  P("sea-leon-st","SEAT","Leon Sportstourer","Бензин / Mild Hybrid / Plug-in хибрид","Предно (2WD)","https://www.seat.bg/car-shopping-tools/brochure-download","сеат seat leon sportstourer комби"),
+  P("sea-ateca","SEAT","Ateca","Бензин","Предно / 4x4 (AWD)","https://www.seat.bg/car-shopping-tools/brochure-download","сеат seat ateca атека джип suv"),
+  P("sea-tarraco","SEAT","Tarraco","Бензин / Plug-in хибрид","Предно / 4x4 (AWD)","https://www.seat.bg/car-shopping-tools/brochure-download","сеат seat tarraco тарако джип suv 7 места"),
+
+  /* ===== ПАРТИДА 3 — премиум марки ===== */
+  /* --- Mercedes-Benz --- */
+  P("mb-a","Mercedes-Benz","A-Class","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",MB,"мерцедес mercedes a-class а класа хечбек"),
+  P("mb-cla","Mercedes-Benz","CLA","Бензин / Mild Hybrid / Електрически","Предно / 4x4 (AWD)",MB,"мерцедес mercedes cla цла седан"),
+  P("mb-c","Mercedes-Benz","C-Class","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Задно / 4x4 (AWD)",MB,"мерцедес mercedes c-class ц класа седан"),
+  P("mb-e","Mercedes-Benz","E-Class","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Задно / 4x4 (AWD)",MB,"мерцедес mercedes e-class е класа седан"),
+  P("mb-s","Mercedes-Benz","S-Class","Бензин / Mild Hybrid / Plug-in хибрид","Задно / 4x4 (AWD)",MB,"мерцедес mercedes s-class с класа седан лукс"),
+  P("mb-gla","Mercedes-Benz","GLA","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",MB,"мерцедес mercedes gla джип suv"),
+  P("mb-glb","Mercedes-Benz","GLB","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",MB,"мерцедес mercedes glb джип suv 7 места"),
+  P("mb-glc","Mercedes-Benz","GLC","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",MB,"мерцедес mercedes glc джип suv"),
+  P("mb-gle","Mercedes-Benz","GLE","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",MB,"мерцедес mercedes gle джип suv"),
+  P("mb-gls","Mercedes-Benz","GLS","Бензин / Дизел / Mild Hybrid","4x4 (AWD)",MB,"мерцедес mercedes gls джип suv 7 места"),
+  P("mb-g","Mercedes-Benz","G-Class","Бензин / Дизел / Електрически","4x4 (AWD)",MB,"мерцедес mercedes g-class г класа джип suv офроуд"),
+  P("mb-eqs","Mercedes-Benz","EQS","Електрически","Задно / 4x4 (AWD)",MB,"мерцедес mercedes eqs седан електрически"),
+  /* --- BMW --- */
+  P("bmw-1","BMW","1 Series","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",BW,"бмв bmw 1 series серия 1 хечбек"),
+  P("bmw-2","BMW","2 Series","Бензин / Дизел / Mild Hybrid","Задно / 4x4 (AWD)",BW,"бмв bmw 2 series серия 2 купе"),
+  P("bmw-3","BMW","3 Series","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Задно / 4x4 (AWD)",BW,"бмв bmw 3 series серия 3 седан"),
+  P("bmw-4","BMW","4 Series","Бензин / Дизел / Mild Hybrid","Задно / 4x4 (AWD)",BW,"бмв bmw 4 series серия 4 купе"),
+  P("bmw-5","BMW","5 Series","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Задно / 4x4 (AWD)",BW,"бмв bmw 5 series серия 5 седан"),
+  P("bmw-7","BMW","7 Series","Бензин / Mild Hybrid / Plug-in хибрид","Задно / 4x4 (AWD)",BW,"бмв bmw 7 series серия 7 седан лукс"),
+  P("bmw-x1","BMW","X1","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",BW,"бмв bmw x1 джип suv"),
+  P("bmw-x2","BMW","X2","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",BW,"бмв bmw x2 джип suv"),
+  P("bmw-x3","BMW","X3","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",BW,"бмв bmw x3 джип suv"),
+  P("bmw-x5","BMW","X5","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",BW,"бмв bmw x5 джип suv"),
+  P("bmw-x7","BMW","X7","Бензин / Дизел / Mild Hybrid","4x4 (AWD)",BW,"бмв bmw x7 джип suv 7 места"),
+  P("bmw-z4","BMW","Z4","Бензин","Задно (RWD)",BW,"бмв bmw z4 купе родстер кабрио"),
+  P("bmw-i4","BMW","i4","Електрически","Задно / 4x4 (AWD)",BW,"бмв bmw i4 седан електрически"),
+  P("bmw-i5","BMW","i5","Електрически","Задно / 4x4 (AWD)",BW,"бмв bmw i5 седан електрически"),
+  P("bmw-ix","BMW","iX","Електрически","4x4 (AWD)",BW,"бмв bmw ix джип suv електрически"),
+  P("bmw-ix3","BMW","iX3","Електрически","Задно / 4x4 (AWD)",BW,"бмв bmw ix3 джип suv електрически"),
+  /* --- Audi --- */
+  P("au-a1","Audi","A1","Бензин","Предно (2WD)",AU,"ауди audi a1 а1 хечбек"),
+  P("au-a3","Audi","A3","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",AU,"ауди audi a3 а3 хечбек"),
+  P("au-a5","Audi","A5","Бензин / Дизел / Mild Hybrid","Предно / 4x4 (AWD)",AU,"ауди audi a5 а5 седан"),
+  P("au-a6","Audi","A6","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",AU,"ауди audi a6 а6 седан"),
+  P("au-a6-etron","Audi","A6 e-tron","Електрически","Задно / 4x4 (AWD)",AU,"ауди audi a6 e-tron етрон седан електрически"),
+  P("au-q2","Audi","Q2","Бензин / Дизел","Предно (2WD)",AU,"ауди audi q2 джип suv"),
+  P("au-q3","Audi","Q3","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",AU,"ауди audi q3 джип suv"),
+  P("au-q4-etron","Audi","Q4 e-tron","Електрически","Задно / 4x4 (AWD)",AU,"ауди audi q4 e-tron етрон джип suv електрически"),
+  P("au-q5","Audi","Q5","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",AU,"ауди audi q5 джип suv"),
+  P("au-q6-etron","Audi","Q6 e-tron","Електрически","Задно / 4x4 (AWD)",AU,"ауди audi q6 e-tron етрон джип suv електрически"),
+  P("au-q7","Audi","Q7","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",AU,"ауди audi q7 джип suv 7 места"),
+  P("au-q8","Audi","Q8","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",AU,"ауди audi q8 джип suv"),
+  P("au-etron-gt","Audi","e-tron GT","Електрически","4x4 (AWD)",AU,"ауди audi e-tron gt етрон седан електрически спортен"),
+  /* --- Volvo --- */
+  P("vo-ex30","Volvo","EX30","Електрически","Задно / 4x4 (AWD)",VO,"волво volvo ex30 джип suv електрически"),
+  P("vo-xc40","Volvo","XC40","Mild Hybrid","Предно / 4x4 (AWD)",VO,"волво volvo xc40 джип suv"),
+  P("vo-ex40","Volvo","EX40","Електрически","Предно / 4x4 (AWD)",VO,"волво volvo ex40 джип suv електрически"),
+  P("vo-xc60","Volvo","XC60","Mild Hybrid / Plug-in хибрид","4x4 (AWD)",VO,"волво volvo xc60 джип suv",{status:"indicative",eurFrom:54130,bgnFrom:105869,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  P("vo-xc90","Volvo","XC90","Mild Hybrid / Plug-in хибрид","4x4 (AWD)",VO,"волво volvo xc90 джип suv 7 места"),
+  P("vo-ex90","Volvo","EX90","Електрически","4x4 (AWD)",VO,"волво volvo ex90 джип suv 7 места електрически"),
+  P("vo-s90","Volvo","S90","Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",VO,"волво volvo s90 седан"),
+  P("vo-v90","Volvo","V90","Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",VO,"волво volvo v90 комби"),
+  P("vo-es90","Volvo","ES90","Електрически","Задно / 4x4 (AWD)",VO,"волво volvo es90 седан електрически"),
+  /* --- Lexus --- */
+  P("lx-lbx","Lexus","LBX","Хибрид","Предно / 4x4 (AWD)",LX,"лексус lexus lbx джип suv"),
+  P("lx-ux","Lexus","UX","Хибрид","Предно / 4x4 (AWD)",LX,"лексус lexus ux джип suv"),
+  P("lx-nx","Lexus","NX","Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)",LX,"лексус lexus nx джип suv"),
+  P("lx-rx","Lexus","RX","Хибрид / Plug-in хибрид","Предно / 4x4 (AWD)",LX,"лексус lexus rx джип suv"),
+  P("lx-rz","Lexus","RZ","Електрически","Предно / 4x4 (AWD)",LX,"лексус lexus rz джип suv електрически"),
+  P("lx-es","Lexus","ES","Хибрид","Предно (2WD)",LX,"лексус lexus es седан"),
+  P("lx-lc","Lexus","LC","Бензин / Хибрид","Задно (RWD)",LX,"лексус lexus lc купе"),
+  P("lx-lm","Lexus","LM","Хибрид","Предно / 4x4 (AWD)",LX,"лексус lexus lm ван мпв лукс"),
+  /* --- MINI --- */
+  P("mn-cooper","MINI","Cooper","Бензин / Електрически","Предно (2WD)",MN,"мини mini cooper купър хечбек"),
+  P("mn-cooper-5","MINI","Cooper 5-врати","Бензин","Предно (2WD)",MN,"мини mini cooper купър 5 врати хечбек",{status:"indicative",eurFrom:26664,bgnFrom:52150,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  P("mn-aceman","MINI","Aceman","Електрически","Предно (2WD)",MN,"мини mini aceman ейсман джип suv електрически",{status:"indicative",eurFrom:30243,bgnFrom:59150,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  P("mn-countryman","MINI","Countryman","Бензин / Електрически","Предно / 4x4 (AWD)",MN,"мини mini countryman кънтримен джип suv"),
+  P("mn-convertible","MINI","Convertible","Бензин","Предно (2WD)",MN,"мини mini convertible кабрио купе"),
+  P("mn-jcw","MINI","John Cooper Works","Бензин / Електрически","Предно (2WD)",MN,"мини mini john cooper works jcw хечбек спортен",{status:"indicative",eurFrom:39573,bgnFrom:77400,note:"Ориентировъчно — потвърди от ценовата листа"}),
+  /* --- Land Rover --- */
+  P("lr-defender","Land Rover","Defender","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",LR,"ленд роувър land rover defender дефендър джип suv офроуд"),
+  P("lr-discovery","Land Rover","Discovery","Дизел / Mild Hybrid","4x4 (AWD)",LR,"ленд роувър land rover discovery дискавъри джип suv 7 места"),
+  P("lr-discovery-sport","Land Rover","Discovery Sport","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",LR,"ленд роувър land rover discovery sport джип suv"),
+  P("lr-range-rover","Land Rover","Range Rover","Бензин / Дизел / Plug-in хибрид","4x4 (AWD)",LR,"ленд роувър land rover range rover рейндж роувър джип suv лукс"),
+  P("lr-rr-sport","Land Rover","Range Rover Sport","Бензин / Дизел / Plug-in хибрид","4x4 (AWD)",LR,"ленд роувър land rover range rover sport джип suv"),
+  P("lr-rr-velar","Land Rover","Range Rover Velar","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",LR,"ленд роувър land rover range rover velar велар джип suv"),
+  P("lr-rr-evoque","Land Rover","Range Rover Evoque","Бензин / Дизел / Mild Hybrid / Plug-in хибрид","4x4 (AWD)",LR,"ленд роувър land rover range rover evoque ивоук джип suv"),
+  /* --- Jaguar --- */
+  P("jg-fpace","Jaguar","F-PACE","Бензин / Дизел / Plug-in хибрид","4x4 (AWD)",JG,"ягуар jaguar f-pace fpace джип suv",{note:"Марката е в преход към изцяло електрически модели — провери наличност"}),
+  P("jg-epace","Jaguar","E-PACE","Бензин / Дизел / Plug-in хибрид","4x4 (AWD)",JG,"ягуар jaguar e-pace epace джип suv",{note:"Марката е в преход към изцяло електрически модели — провери наличност"}),
+
+  /* ===== ПАРТИДА 4 — Porsche, Cupra, Alfa Romeo, Jeep, Subaru, Tesla, BYD, MG ===== */
+  /* --- Porsche --- */
+  P("po-911","Porsche","911","Бензин","Задно / 4x4 (AWD)",PO,"порше porsche 911 деветстотин спортен купе"),
+  P("po-718","Porsche","718 Cayman / Boxster","Бензин","Задно (RWD)",PO,"порше porsche 718 cayman boxster кайман бокстер купе спортен"),
+  P("po-taycan","Porsche","Taycan","Електрически","Задно / 4x4 (AWD)",PO,"порше porsche taycan тайкан седан електрически ток"),
+  P("po-panamera","Porsche","Panamera","Бензин / Plug-in хибрид","Задно / 4x4 (AWD)",PO,"порше porsche panamera панамера седан"),
+  P("po-macan","Porsche","Macan","Електрически","4x4 (AWD)",PO,"порше porsche macan макан джип suv електрически ток"),
+  P("po-cayenne","Porsche","Cayenne","Бензин / Plug-in хибрид","4x4 (AWD)",PO,"порше porsche cayenne кайен джип suv"),
+  /* --- Cupra --- */
+  P("cu-leon","Cupra","Leon","Бензин / Mild Hybrid / Plug-in хибрид","Предно (2WD)",CU,"купра cupra leon леон хечбек"),
+  P("cu-formentor","Cupra","Formentor","Бензин / Plug-in хибрид","Предно / 4x4 (AWD)",CU,"купра cupra formentor форментор джип suv"),
+  P("cu-born","Cupra","Born","Електрически","Задно (RWD)",CU,"купра cupra born борн хечбек електрически ток"),
+  P("cu-tavascan","Cupra","Tavascan","Електрически","Задно / 4x4 (AWD)",CU,"купра cupra tavascan таваскан джип suv електрически ток"),
+  P("cu-terramar","Cupra","Terramar","Бензин / Plug-in хибрид","Предно / 4x4 (AWD)",CU,"купра cupra terramar терамар джип suv"),
+  /* --- Alfa Romeo --- */
+  P("ar-junior","Alfa Romeo","Junior","Бензин / Mild Hybrid / Електрически","Предно (2WD)",AR,"алфа ромео alfa romeo junior джуниор джип suv"),
+  P("ar-tonale","Alfa Romeo","Tonale","Mild Hybrid / Plug-in хибрид","Предно / 4x4 (AWD)",AR,"алфа ромео alfa romeo tonale тонале джип suv"),
+  P("ar-stelvio","Alfa Romeo","Stelvio","Бензин / Дизел","4x4 (AWD)",AR,"алфа ромео alfa romeo stelvio стелвио джип suv"),
+  P("ar-giulia","Alfa Romeo","Giulia","Бензин / Дизел","Задно / 4x4 (AWD)",AR,"алфа ромео alfa romeo giulia джулия седан"),
+  /* --- Jeep --- */
+  P("jp-avenger","Jeep","Avenger","Бензин / Електрически","Предно (2WD) / 4x4 (AWD)",JP,"джип jeep avenger авенджър suv",{status:"indicative",eurFrom:27521,bgnFrom:53826,note:"Ориентировъчна цена от промоция — потвърди от ценовата листа"}),
+  P("jp-renegade","Jeep","Renegade","Бензин / Plug-in хибрид","Предно / 4x4 (AWD)",JP,"джип jeep renegade ренегейд suv",{status:"indicative",eurFrom:31353,bgnFrom:61321,note:"Ориентировъчна цена от промоция — потвърди от ценовата листа"}),
+  P("jp-compass","Jeep","Compass","Бензин / Дизел / Plug-in хибрид","Предно / 4x4 (AWD)",JP,"джип jeep compass компас suv",{status:"indicative",eurFrom:32697,bgnFrom:63950,note:"Ориентировъчна цена (дизел) — потвърди от ценовата листа"}),
+  P("jp-wrangler","Jeep","Wrangler","Бензин / Plug-in хибрид","4x4 (AWD)",JP,"джип jeep wrangler ранглър suv офроуд",{status:"indicative",eurFrom:78573,bgnFrom:153675,note:"Ориентировъчна цена от промоция — потвърди от ценовата листа"}),
+  P("jp-grand-cherokee","Jeep","Grand Cherokee","Plug-in хибрид","4x4 (AWD)",JP,"джип jeep grand cherokee гранд чероки suv"),
+  /* --- Subaru --- */
+  P("su-crosstrek","Subaru","Crosstrek","Бензин / Mild Hybrid","4x4 (AWD)",SU,"субару subaru crosstrek крострек xv джип suv"),
+  P("su-forester","Subaru","Forester","Бензин / Хибрид","4x4 (AWD)",SU,"субару subaru forester форестър джип suv",{status:"indicative",eurFrom:36872,bgnFrom:72115,note:"Кампанийна цена, валидна до 30.06.2026 — потвърди от ценовата листа"}),
+  P("su-outback","Subaru","Outback","Бензин","4x4 (AWD)",SU,"субару subaru outback аутбек комби"),
+  P("su-solterra","Subaru","Solterra","Електрически","4x4 (AWD)",SU,"субару subaru solterra солтера джип suv електрически ток"),
+  /* --- Tesla --- */
+  P("te-model3","Tesla","Model 3","Електрически","Задно / 4x4 (AWD)",TE,"тесла tesla model 3 модел 3 седан електрически ток"),
+  P("te-modely","Tesla","Model Y","Електрически","Задно / 4x4 (AWD)",TE,"тесла tesla model y модел y джип suv електрически ток"),
+  P("te-models","Tesla","Model S","Електрически","4x4 (AWD)",TE,"тесла tesla model s модел s седан електрически ток лукс"),
+  P("te-modelx","Tesla","Model X","Електрически","4x4 (AWD)",TE,"тесла tesla model x модел x джип suv електрически ток 7 места"),
+  /* --- BYD --- */
+  P("by-dolphin-surf","BYD","Dolphin Surf","Електрически","Предно (2WD)",BY,"byd бид байд dolphin surf долфин сърф хечбек електрически ток малък градски",{status:"indicative",eurFrom:19400,bgnFrom:37943,note:"Промоционална цена, валидна до 30.06.2026 — потвърди от ценовата листа"}),
+  P("by-atto2","BYD","Atto 2","Електрически","Предно (2WD)",BY,"byd бид байд atto 2 ато 2 джип suv електрически ток",{status:"indicative",eurFrom:29200,bgnFrom:57110,note:"Промоционална цена, валидна до 30.06.2026 — потвърди от ценовата листа"}),
+  P("by-dolphin","BYD","Dolphin","Електрически","Предно (2WD)",BY,"byd бид байд dolphin долфин хечбек електрически ток"),
+  P("by-seal","BYD","Seal","Електрически","Задно / 4x4 (AWD)",BY,"byd бид байд seal сийл седан електрически ток",{status:"indicative",eurFrom:39800,bgnFrom:77842,note:"Промоционална цена, валидна до 30.06.2026 — потвърди от ценовата листа"}),
+  P("by-seal-u","BYD","Seal U","Електрически / Plug-in хибрид (DM-i)","Предно / 4x4 (AWD)",BY,"byd бид байд seal u сийл ю джип suv",{status:"indicative",eurFrom:38600,bgnFrom:75495,note:"Промоционална цена (ел. версия), валидна до 30.06.2026 — потвърди от ценовата листа"}),
+  P("by-sealion7","BYD","Sealion 7","Електрически","Задно / 4x4 (AWD)",BY,"byd бид байд sealion 7 сийлайон джип suv електрически ток кросоувър",{status:"indicative",eurFrom:45900,bgnFrom:89773,note:"Промоционална цена, валидна до 30.06.2026 — потвърди от ценовата листа"}),
+  /* --- MG --- */
+  P("mg-mg3","MG","MG3","Бензин / Хибрид","Предно (2WD)",MGM,"mg мг mg3 мг3 хечбек",{status:"indicative",eurFrom:17875,bgnFrom:34961,note:"Ориентировъчна начална цена (бензин) — потвърди от ценовата листа"}),
+  P("mg-zs","MG","ZS","Бензин / Хибрид","Предно (2WD)",MGM,"mg мг zs зет ес джип suv",{status:"indicative",eurFrom:20840,bgnFrom:40760,note:"Ориентировъчна начална цена — потвърди от ценовата листа"}),
+  P("mg-hs","MG","HS","Хибрид / Plug-in хибрид","Предно (2WD)",MGM,"mg мг hs ейч ес джип suv",{status:"indicative",eurFrom:33320,bgnFrom:65168,note:"Ориентировъчна начална цена (пълен хибрид) — потвърди от ценовата листа"}),
+  P("mg-mg4","MG","MG4","Електрически","Задно (RWD)",MGM,"mg мг mg4 мг4 хечбек електрически ток"),
+  P("mg-s9","MG","MGS9","Plug-in хибрид","Предно / 4x4 (AWD)",MGM,"mg мг mgs9 s9 джип suv plug-in хибрид"),
+
+  /* ===== ПАРТИДА 5 — китайски марки + DS ===== */
+  /* --- GWM / Haval --- */
+  P("gw-jolion","GWM / Haval","Jolion Pro","Хибрид","Предно (2WD)",GW,"gwm хавал haval jolion джолион про джип suv хибрид",{status:"indicative",eurFrom:34763,bgnFrom:67990,note:"Официална цена Jolion Pro HEV — потвърди от ценовата листа"}),
+  P("gw-h6","GWM / Haval","H6","Бензин / Хибрид","Предно / 4x4 (AWD)",GW,"gwm хавал haval h6 х6 джип suv",{status:"indicative",eurFrom:38342,bgnFrom:74990,note:"Официална цена H6 HEV — потвърди от ценовата листа"}),
+  P("gw-h9","GWM / Haval","H9","Бензин / Дизел","4x4 (AWD)",GW,"gwm хавал haval h9 х9 джип suv офроуд",{status:"indicative",eurFrom:56237,bgnFrom:109990,note:"Официална начална цена — потвърди от ценовата листа"}),
+  P("gw-poer","GWM / Haval","Poer (пикап)","Дизел / Бензин","4x4 (AWD)",GW,"gwm great wall поер poer пикап 4x4 офроуд",{status:"indicative",eurFrom:33741,bgnFrom:65990,note:"Цена за Commercial версия; Passenger — 73 990 лв; потвърди от ценовата листа"}),
+  /* --- Chery --- */
+  P("ch-tiggo4","Chery","Tiggo 4 Pro","Бензин","Предно (2WD)",CH,"чери chery tiggo 4 тиго джип suv кросоувър",{note:"Марката стъпва на пазара — провери официален вносител и цени"}),
+  P("ch-tiggo7","Chery","Tiggo 7 Pro","Бензин","Предно / 4x4 (AWD)",CH,"чери chery tiggo 7 тиго джип suv",{note:"Марката стъпва на пазара — провери официален вносител и цени"}),
+  P("ch-tiggo8","Chery","Tiggo 8 Pro Max","Бензин / Хибрид","Предно / 4x4 (AWD)",CH,"чери chery tiggo 8 тиго джип suv 7 места",{note:"Марката стъпва на пазара — провери официален вносител и цени"}),
+  /* --- Omoda --- */
+  P("om-5","Omoda","Omoda 5","Бензин / Хибрид / Електрически","Предно (2WD)",OM,"омода omoda 5 джип suv кросоувър",{status:"indicative",eurFrom:27750,bgnFrom:54274,note:"Официална начална цена (бензин); ел. версия от 39 290 € — потвърди от ценовата листа"}),
+  P("om-7","Omoda","Omoda 7","Бензин / Хибрид","Предно / 4x4 (AWD)",OM,"омода omoda 7 джип suv"),
+  P("om-9","Omoda","Omoda 9","Plug-in хибрид","4x4 (AWD)",OM,"омода omoda 9 джип suv"),
+  /* --- Jaecoo --- */
+  P("jc-5","Jaecoo","Jaecoo 5","Бензин / Електрически","Предно (2WD)",JC,"джейку jaecoo 5 джип suv",{status:"indicative",eurFrom:31750,bgnFrom:62097,note:"Официална начална цена — потвърди от ценовата листа"}),
+  P("jc-7","Jaecoo","Jaecoo 7","Бензин / Plug-in хибрид","Предно / 4x4 (AWD)",JC,"джейку jaecoo 7 джип suv"),
+  P("jc-8","Jaecoo","Jaecoo 8","Хибрид","4x4 (AWD)",JC,"джейку jaecoo 8 джип suv"),
+  /* --- Dongfeng --- */
+  P("df-t5evo","Dongfeng","T5 EVO","Бензин","Предно (2WD)",DF,"донгфенг dongfeng t5 evo джип suv",{status:"indicative",eurFrom:32000,bgnFrom:62587,note:"Ориентировъчна цена — потвърди от вносителя China Motor Company"}),
+  P("df-e70","Dongfeng","E70 Pro","Електрически","Предно (2WD)",DF,"донгфенг dongfeng e70 седан електрически ток",{status:"indicative",eurFrom:28000,bgnFrom:54763,note:"Ориентировъчна цена — потвърди от вносителя China Motor Company"}),
+  P("df-nammi","Dongfeng","Nammi 01","Електрически","Предно (2WD)",DF,"донгфенг dongfeng nammi нами 01 хечбек електрически ток малък градски",{status:"indicative",eurFrom:23000,bgnFrom:44984,note:"Ориентировъчна цена — потвърди от вносителя China Motor Company"}),
+  /* --- DS Automobiles --- */
+  P("ds-3","DS","DS 3","Бензин / Mild Hybrid / Електрически","Предно (2WD)",DS,"ds ds3 3 джип suv кросоувър"),
+  P("ds-4","DS","DS 4","Бензин / Mild Hybrid / Plug-in хибрид","Предно (2WD)",DS,"ds ds4 4 хечбек"),
+  P("ds-7","DS","DS 7","Бензин / Дизел / Plug-in хибрид","Предно / 4x4 (AWD)",DS,"ds ds7 7 джип suv"),
+  P("ds-9","DS","DS 9","Plug-in хибрид","Предно (2WD)",DS,"ds ds9 9 седан лимузина"),
+  P("ds-n8","DS","DS N°8","Електрически","Предно / 4x4 (AWD)",DS,"ds n8 номер 8 джип suv електрически ток")
+];
+
+/* ---------------- Логика ---------------- */
+let catalog = [];
+let adminPass = "";          // паролата се пази в паметта след вход в админ режим
+let online = true;           // дали последната връзка със сървъра е успешна
+
+/* Зарежда каталога от сървъра; при липса на връзка — от офлайн кеша. */
+async function loadCatalog(){
+  try{
+    const r = await fetch("/api/catalog", {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const d = await r.json();
+    if(!d || !Array.isArray(d.models)) throw new Error("невалиден отговор");
+    catalog = d.models;
+    online = true;
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(catalog)); }catch(e){}
+  }catch(e){
+    online = false;
+    let cached = null;
+    try{ const raw = localStorage.getItem(CACHE_KEY);
+      if(raw){ const c = JSON.parse(raw); if(Array.isArray(c)) cached = c; } }catch(_){}
+    catalog = cached || JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+  }
+}
+
+/* Записва каталога на сървъра (изисква админ парола). Връща true при успех. */
+async function save(){
+  try{
+    const r = await fetch("/api/catalog", {
+      method:"PUT",
+      headers:{"Content-Type":"application/json","x-admin-password":adminPass},
+      body:JSON.stringify({models:catalog})
+    });
+    if(r.status===401){ alert("Сесията изтече или паролата е грешна. Влез пак в админ режим."); return false; }
+    if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||("HTTP "+r.status)); }
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(catalog)); }catch(e){}
+    return true;
+  }catch(e){
+    alert("Неуспешен запис на сървъра: "+e.message+"\nНаправи експорт за резервно копие.");
+    return false;
+  }
+}
+function fmt(n){ return n==null ? "" : Number(n).toLocaleString("bg-BG"); }
+function norm(s){ return (s||"").toString().toLowerCase()
+  .replace(/ё/g,"е").replace(/\s+/g," ").trim(); }
+
+const statusLabel = {confirmed:"Потвърдена", indicative:"Ориентировъчна", pending:"За проверка"};
+const statusRank  = {confirmed:0, indicative:1, pending:2};
+
+/* ---- Тип каросерия (извежда се от модела/ключовите думи; полето „body" има приоритет) ---- */
+const BODY_OVERRIDE = {
+  "kia-picanto":"Хечбек","kia-ev6":"SUV","toy-aygo-x":"Хечбек","toy-prius":"Хечбек",
+  "hy-i10":"Хечбек","hy-inster":"SUV","vw-id7":"Седан","peu-308":"Хечбек",
+  "frd-focus":"Хечбек","dac-spring":"SUV"
+};
+function bodyOf(c){
+  if(c.body) return c.body;
+  if(BODY_OVERRIDE[c.id]) return BODY_OVERRIDE[c.id];
+  const toks = norm((c.kw||"")+" "+c.model).split(" ");
+  const has = w => toks.indexOf(w)>=0;
+  if(has("пикап")||has("hilux")) return "Пикап";
+  if(has("ван")||has("бус")||has("buzz")) return "Ван";
+  if(has("комби")||has("combi")||has("wagon")||has("variant")) return "Комби";
+  if(has("suv")||has("джип")||has("кросоувър")||has("crossover")) return "SUV";
+  if(has("купе")||has("coupe")) return "Купе";
+  if(has("седан")||has("sedan")||has("лифтбек")||has("фастбек")||has("fastback")) return "Седан";
+  if(has("хечбек")||has("hatchback")) return "Хечбек";
+  return "—";
+}
+
+/* ---- Маркови акценти и цветни етикети за горивото ---- */
+const BRAND_COLOR = {
+  "Toyota":"#EB0A1E","Kia":"#BB162B","Volkswagen":"#001E50","Škoda":"#0E7C3A",
+  "Renault":"#E8A400","Dacia":"#646B52","Hyundai":"#002C5F","Ford":"#1C3F94",
+  "Peugeot":"#26303A","Opel":"#C8A200","Citroën":"#6E1E2E","Nissan":"#C3002F",
+  "Suzuki":"#1F4E9C","Mazda":"#1A1F22","Honda":"#CC0000","Fiat":"#972D3A",
+  "Mitsubishi":"#E60012","SEAT":"#33302D","Mercedes-Benz":"#2B2B2B","BMW":"#0066B1",
+  "Audi":"#BB0A30","Volvo":"#16335B","Lexus":"#1F232B","MINI":"#0F5C2E",
+  "Land Rover":"#1E5631","Jaguar":"#6E2230",
+  "Porsche":"#B0894D","Cupra":"#9D5B33","Alfa Romeo":"#9A1B1B","Jeep":"#2F4A2F",
+  "Subaru":"#163A6B","Tesla":"#CC0000","BYD":"#1F5FA6","MG":"#C8102E",
+  "GWM / Haval":"#7A1F1C","Chery":"#C8462C","Omoda":"#2A2D33","Jaecoo":"#3A5A48",
+  "Dongfeng":"#1E4B8F","DS":"#5C2A44"
+};
+function brandColor(b){ return BRAND_COLOR[b] || "#9aa0aa"; }
+function fuelClass(f){
+  const x = norm(f);
+  if(x.indexOf("plug")>=0) return "f-phev";
+  if(x.indexOf("mild")>=0) return "f-mhev";
+  if(x.indexOf("електр")>=0) return "f-ev";
+  if(x.indexOf("хибрид")>=0||x.indexOf("hybrid")>=0) return "f-hyb";
+  if(x.indexOf("дизел")>=0) return "f-dsl";
+  if(x.indexOf("lpg")>=0) return "f-lpg";
+  if(x.indexOf("бензин")>=0) return "f-petrol";
+  return "f-other";
+}
+function fuelPills(s){
+  return (s||"").split("/").map(x=>x.trim()).filter(Boolean)
+    .map(f=>'<span class="fp '+fuelClass(f)+'">'+f+'</span>').join("");
+}
+
+/* ---- Сортиране ---- */
+let sortKey = "brand", sortDir = 1;
+const COLS = [
+  {key:"brand",  label:"Марка"},
+  {key:"model",  label:"Модел"},
+  {key:"price",  label:"Цена"},
+  {key:null,     label:"Ценова листа"},
+  {key:"fuel",   label:"Гориво"},
+  {key:"drive",  label:"Задвижване"},
+  {key:"status", label:"Статус"}
+];
+function sortVal(c,key){
+  if(key==="price")  return c.eurFrom;
+  if(key==="status") return statusRank[c.status];
+  return norm(c[key]);
+}
+function sortList(list){
+  return list.slice().sort((a,b)=>{
+    const va=sortVal(a,sortKey), vb=sortVal(b,sortKey);
+    let r;
+    if(sortKey==="price"||sortKey==="status"){
+      if(va==null && vb==null) r=0;
+      else if(va==null) return 1;       // празни цени винаги най-долу
+      else if(vb==null) return -1;
+      else r = va-vb;
+    }else{
+      r = va<vb?-1:va>vb?1:0;
+    }
+    if(r===0){                          // вторично подреждане по марка + модел
+      const ma=norm(a.brand+" "+a.model), mb=norm(b.brand+" "+b.model);
+      return ma<mb?-1:ma>mb?1:0;
+    }
+    return r*sortDir;
+  });
+}
+
+/* ---- Рендиране на таблицата ---- */
+function priceCell(c){
+  if(c.eurFrom==null)
+    return '<a class="pdf" href="'+(c.pricelist||'#')+'" target="_blank" rel="noopener">виж листата →</a>';
+  let h = 'от '+fmt(c.eurFrom)+' €<div class="price-sub">'+fmt(c.bgnFrom)+' лв';
+  if(c.eurTo) h += ' · до '+fmt(c.eurTo)+' € (макс трим)';
+  return h+'</div>';
+}
+function cell(cls,label,html){
+  return '<td'+(cls?' class="'+cls+'"':'')+' data-label="'+label+'"><div class="cell">'+html+'</div></td>';
+}
+function row(c){
+  const pdf = '<a class="pdf" href="'+(c.pricelist||'#')+'" target="_blank" rel="noopener">📄 Отвори PDF</a>'+
+    (c.page&&c.page!==c.pricelist?'<a class="site" href="'+c.page+'" target="_blank" rel="noopener">страница в сайта →</a>':'');
+  return '<tr>'+
+    cell('c-brand','Марка','<span class="brand-dot" style="background:'+brandColor(c.brand)+'"></span>'+c.brand)+
+    cell('c-model','Модел',c.model+(c.year?'<span class="c-year">'+c.year+'</span>':'')+
+      (c.note?'<div class="note">'+c.note+'</div>':''))+
+    cell('c-price','Цена',priceCell(c))+
+    cell('','Ценова листа',pdf)+
+    cell('c-fuel','Гориво',fuelPills(c.fuel))+
+    cell('c-drive','Задвижване',c.drive||'')+
+    cell('','Статус','<span class="status '+c.status+'">'+statusLabel[c.status]+'</span>')+
+    '<td class="actions-col" data-label="Редакция"><div class="cell">'+
+      '<button class="mini" data-edit="'+c.id+'">✎ Ред.</button> '+
+      '<button class="mini del" data-del="'+c.id+'">🗑</button>'+
+    '</div></td>'+
+  '</tr>';
+}
+function render(){
+  const q = norm(document.getElementById("q").value);
+  const terms = q ? q.split(" ") : [];
+  const fb = document.getElementById("fBrand").value;
+  const ff = document.getElementById("fFuel").value;
+  const fd = document.getElementById("fDrive").value;
+  const fbody = document.getElementById("fBody").value;
+  const fy = document.getElementById("fYear").value;
+  const pMin = parseFloat(document.getElementById("fPriceMin").value);
+  const pMax = parseFloat(document.getElementById("fPriceMax").value);
+
+  let list = catalog.filter(c=>{
+    if(fb && c.brand!==fb) return false;
+    if(ff && !norm(c.fuel).includes(norm(ff))) return false;
+    if(fd && !norm(c.drive).includes(norm(fd))) return false;
+    if(fbody && bodyOf(c)!==fbody) return false;
+    if(fy && c.year!==fy) return false;
+    if(!isNaN(pMin) || !isNaN(pMax)){
+      if(c.eurFrom==null) return false;
+      if(!isNaN(pMin) && c.eurFrom<pMin) return false;
+      if(!isNaN(pMax) && c.eurFrom>pMax) return false;
+    }
+    if(terms.length){
+      const hay = norm([c.brand,c.model,c.fuel,c.drive,c.year,c.note,c.kw].join(" "));
+      if(!terms.every(t=>hay.includes(t))) return false;
+    }
+    return true;
+  });
+  list = sortList(list);
+
+  const grid = document.getElementById("grid");
+  if(!list.length){
+    grid.innerHTML = "";
+  }else{
+    const head = '<tr>'+COLS.map(col=>{
+      const sorted = col.key && col.key===sortKey;
+      const arrow = col.key ? '<span class="arrow">'+(sorted?(sortDir>0?'▲':'▼'):'⇅')+'</span>' : '';
+      return '<th'+(col.key?' data-sort="'+col.key+'"':'')+(sorted?' class="sorted"':'')+'>'+col.label+arrow+'</th>';
+    }).join('')+'<th class="actions-col">Действия</th></tr>';
+    grid.innerHTML = '<div class="table-wrap"><table><thead>'+head+
+      '</thead><tbody>'+list.map(row).join('')+'</tbody></table></div>';
+  }
+  document.getElementById("empty").style.display = list.length?"none":"block";
+  document.getElementById("count").innerHTML =
+    "<b>"+list.length+"</b> "+(list.length===1?"модел":"модела")+" от общо <b>"+catalog.length+"</b>";
+
+  const _ss=document.getElementById("sortSel"); if(_ss) _ss.value=sortKey+"|"+sortDir;
+  grid.querySelectorAll("th[data-sort]").forEach(th=>th.onclick=()=>{
+    const k=th.getAttribute("data-sort");
+    if(sortKey===k) sortDir=-sortDir; else { sortKey=k; sortDir=1; }
+    render();
+  });
+  grid.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openForm(b.getAttribute("data-edit")));
+  grid.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>delEntry(b.getAttribute("data-del")));
+}
+function refreshBrands(){
+  const brands = [...new Set(catalog.map(c=>c.brand))].sort();
+  const sel = document.getElementById("fBrand"), cur = sel.value;
+  sel.innerHTML = '<option value="">Всички марки</option>'+
+    brands.map(b=>'<option>'+b+'</option>').join("");
+  sel.value = cur;
+  document.getElementById("brandList").innerHTML =
+    brands.map(b=>'<option value="'+b+'">').join("");
+  const years = [...new Set(catalog.map(c=>c.year).filter(Boolean))].sort();
+  const ysel = document.getElementById("fYear"), ycur = ysel.value;
+  ysel.innerHTML = '<option value="">Всяка година</option>'+
+    years.map(y=>'<option>'+y+'</option>').join("");
+  ysel.value = ycur;
+  fillSummary();
+}
+function stat(n,l){
+  return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';
+}
+function fillSummary(){
+  const priced = catalog.filter(c=>c.eurFrom!=null).map(c=>c.eurFrom);
+  const brands = new Set(catalog.map(c=>c.brand)).size;
+  const range = priced.length
+    ? fmt(Math.min.apply(null,priced))+" – "+fmt(Math.max.apply(null,priced))+" €" : "–";
+  document.getElementById("summary").innerHTML =
+    stat(catalog.length,"модела в каталога")+
+    stat(brands,"марки")+
+    stat(priced.length,"с обявена цена")+
+    stat(range,"ценови обхват");
+}
+
+/* ---- Админ режим ---- */
+let adminMode = false;
+document.getElementById("adminToggle").onclick = async ()=>{
+  if(adminMode){
+    adminMode=false; adminPass=""; document.body.classList.remove("admin");
+    document.getElementById("adminToggle").classList.remove("on");
+    document.getElementById("adminToggle").textContent="⚙ Админ";
+    return;
+  }
+  const p = prompt("Парола за админ режим:");
+  if(p===null) return;
+  try{
+    const r = await fetch("/api/login", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({password:p})
+    });
+    if(r.ok){
+      adminMode=true; adminPass=p; document.body.classList.add("admin");
+      document.getElementById("adminToggle").classList.add("on");
+      document.getElementById("adminToggle").textContent="✓ Админ режим";
+    }else{
+      alert("Грешна парола.");
+    }
+  }catch(e){
+    alert("Няма връзка със сървъра — админ режимът не е достъпен офлайн.");
+  }
+};
+
+/* ---- Форма добави / редактирай ---- */
+const overlay = document.getElementById("overlay");
+function openForm(id){
+  const c = id ? catalog.find(x=>x.id===id) : null;
+  document.getElementById("modalTitle").textContent = c?"Редактирай модел":"Добави модел";
+  document.getElementById("fId").value = c?c.id:"";
+  document.getElementById("fmBrand").value = c?c.brand:"";
+  document.getElementById("fmModel").value = c?c.model:"";
+  document.getElementById("fmYear").value = c?(c.year||""):"";
+  document.getElementById("fmDrive").value = c?(c.drive||""):"";
+  document.getElementById("fmFuel").value = c?(c.fuel||""):"";
+  document.getElementById("fmEurFrom").value = c&&c.eurFrom!=null?c.eurFrom:"";
+  document.getElementById("fmBgnFrom").value = c&&c.bgnFrom!=null?c.bgnFrom:"";
+  document.getElementById("fmEurTo").value = c&&c.eurTo!=null?c.eurTo:"";
+  document.getElementById("fmBgnTo").value = c&&c.bgnTo!=null?c.bgnTo:"";
+  document.getElementById("fmStatus").value = c?c.status:"confirmed";
+  document.getElementById("fmPricelist").value = c?(c.pricelist||""):"";
+  document.getElementById("fmPage").value = c?(c.page||""):"";
+  document.getElementById("fmNote").value = c?(c.note||""):"";
+  document.getElementById("fmKw").value = c?(c.kw||""):"";
+  overlay.classList.add("show");
+}
+function closeForm(){ overlay.classList.remove("show"); }
+document.getElementById("addBtn").onclick = ()=>openForm(null);
+document.getElementById("cancelBtn").onclick = closeForm;
+overlay.onclick = e=>{ if(e.target===overlay) closeForm(); };
+
+document.getElementById("saveBtn").onclick = async ()=>{
+  const brand = document.getElementById("fmBrand").value.trim();
+  const model = document.getElementById("fmModel").value.trim();
+  if(!brand || !model){ alert("Марка и модел са задължителни."); return; }
+  const numOrNull = v => v.trim()===""?null:Number(v);
+  let eurFrom = numOrNull(document.getElementById("fmEurFrom").value);
+  let bgnFrom = numOrNull(document.getElementById("fmBgnFrom").value);
+  let eurTo = numOrNull(document.getElementById("fmEurTo").value);
+  let bgnTo = numOrNull(document.getElementById("fmBgnTo").value);
+  if(eurFrom!=null && bgnFrom==null) bgnFrom = Math.round(eurFrom*RATE);
+  if(eurTo!=null && bgnTo==null) bgnTo = Math.round(eurTo*RATE);
+
+  const id = document.getElementById("fId").value;
+  const entry = {
+    brand, model,
+    year:document.getElementById("fmYear").value.trim(),
+    fuel:document.getElementById("fmFuel").value.trim(),
+    drive:document.getElementById("fmDrive").value.trim(),
+    eurFrom, bgnFrom, eurTo, bgnTo,
+    status:document.getElementById("fmStatus").value,
+    pricelist:document.getElementById("fmPricelist").value.trim(),
+    page:document.getElementById("fmPage").value.trim(),
+    note:document.getElementById("fmNote").value.trim(),
+    kw:document.getElementById("fmKw").value.trim()
+  };
+  if(id){
+    const i = catalog.findIndex(x=>x.id===id);
+    entry.id = id; catalog[i] = entry;          // редакция
+  }else{
+    entry.id = "m-"+Date.now();
+    catalog.unshift(entry);                      // добавя най-отгоре, не презаписва
+  }
+  refreshBrands(); render(); closeForm();
+  if(!await save()){ await loadCatalog(); refreshBrands(); render(); }
+};
+
+async function delEntry(id){
+  const c = catalog.find(x=>x.id===id);
+  if(!c) return;
+  if(!confirm('Да изтрия ли „'+c.brand+' '+c.model+'“?')) return;
+  catalog = catalog.filter(x=>x.id!==id);
+  refreshBrands(); render();
+  /* Сървърът сам помни кои фабрични модели са изтрити — няма да се върнат. */
+  if(!await save()){ await loadCatalog(); refreshBrands(); render(); }
+}
+
+/* ---- Експорт / Импорт / Възстановяване ---- */
+document.getElementById("exportBtn").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(catalog,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "sigmacars-catalog-"+new Date().toISOString().slice(0,10)+".json";
+  a.click();
+};
+document.getElementById("importBtn").onclick = ()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = async ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      if(!Array.isArray(d)) throw 0;
+      /* Добавящо: импортираните модели обновяват едноименните и добавят новите. */
+      let added=0, upd=0;
+      d.forEach(c=>{
+        if(!c||!c.id) return;
+        const i = catalog.findIndex(x=>x.id===c.id);
+        if(i>=0){ catalog[i]=c; upd++; } else { catalog.push(c); added++; }
+      });
+      refreshBrands(); render();
+      if(await save()) alert("Импорт готов: "+added+" нови и "+upd+" обновени модела.");
+    }catch(err){ alert("Невалиден JSON файл."); }
+  };
+  r.readAsText(file);
+  e.target.value = "";
+};
+document.getElementById("resetBtn").onclick = async ()=>{
+  if(!confirm("Да върна ли оригиналните данни? Текущите промени ще се загубят (освен ако имаш експорт).")) return;
+  catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+  refreshBrands(); render();
+  if(!await save()){ await loadCatalog(); refreshBrands(); render(); }
+};
+
+/* ---- Слушатели ---- */
+["q","fPriceMin","fPriceMax"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+["fBrand","fFuel","fDrive","fBody","fYear"].forEach(id=>document.getElementById(id).addEventListener("change",render));
+document.getElementById("clearF").onclick = ()=>{
+  ["q","fPriceMin","fPriceMax","fBrand","fFuel","fDrive","fBody","fYear"]
+    .forEach(id=>document.getElementById(id).value="");
+  render();
+};
+document.getElementById("sortSel").addEventListener("change",e=>{
+  const p=e.target.value.split("|"); sortKey=p[0]; sortDir=Number(p[1]); render();
+});
+
+function renderFooter(){
+  document.getElementById("footer").innerHTML =
+    "Sigmacars — Каталог с цени · "+catalog.length+" модела · "+
+    "каталогът е актуализиран към "+CATALOG_DATE+"."+
+    (online?"":" <b style='color:#d11f2a'>· офлайн режим — показани са кеширани данни</b>")+"<br>"+
+    "Данните се пазят централно на сървъра. Цените със статус „за проверка“ "+
+    "се попълват през админ режим. Курс: 1 € = "+RATE+" лв.";
+}
+
+/* ---- Старт ---- */
+async function init(){
+  document.getElementById("count").textContent = "Зареждане на каталога…";
+  await loadCatalog();
+  refreshBrands();
+  render();
+  renderFooter();
+}
+init();
+</script>
+</body>
+</html>

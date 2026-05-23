@@ -1,0 +1,16 @@
+{
+  "name": "sigmacars-catalog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sigmacars — каталог с цени на автомобили (бекенд + приложение)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.11.5"
+  }
+}
